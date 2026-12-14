@@ -52,6 +52,24 @@ import Testing
         #expect(try ImageLoader.full(f[1]).extent.size == CGSize(width: 400, height: 800))
     }
 
+    /// The direct TIFF reader and Apple's decoder must agree, in either byte order.
+    @Test(arguments: [false, true]) func plainTIFFMatchesTheSystemDecoder(bigEndian: Bool) throws {
+        let scene = Fixture.image(120, 80, space: CGColorSpace.rommrgb) { x, y in (x, y * 0.5, 0.2) }
+        let url = Fixture.write(scene, "a.tif", in: folder)
+        var file = try Data(contentsOf: url)
+        if bigEndian { file = Fixture.rgb16TIFF(120, 80, bigEndian: true, profileFrom: scene); try file.write(to: url) }
+        let space = CGColorSpace(name: CGColorSpace.rommrgb)!
+        let fast = try #require(TIFFReader.image(file, colorSpace: space))
+        let slow = CIImage(cgImage: try #require(ImageLoader.decoded(url)))
+        let context = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
+        func px(_ i: CIImage, _ x: Int, _ y: Int) -> [Float] {
+            var p = [Float](repeating: 0, count: 4)
+            context.render(i, toBitmap: &p, rowBytes: 16, bounds: CGRect(x: x, y: y, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
+            return p
+        }
+        for (x, y) in [(0, 0), (119, 79), (50, 30)] { for (a, b) in zip(px(fast, x, y), px(slow, x, y)) { #expect(abs(a - b) < 0.0005) } }
+    }
+
     @Test func projectsRoundTripAndBadFilesAreSkipped() throws {
         let store = ProjectStore(directory: cache.url)
         var p = Project(folder: folder.url)

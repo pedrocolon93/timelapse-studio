@@ -53,9 +53,13 @@ func make(_ folder: URL, _ count: Int, _ w: Int, _ h: Int, _ ext: String) throws
             .applyingFilter("CIAdditionCompositing", parameters: ["inputBackgroundImage": noise.transformed(by: CGAffineTransform(translationX: Double(-i % 97), y: Double(-i % 89)))])
             .cropped(to: size)
         let cg = context.createCGImage(image, from: size, format: tiff ? .RGBA16 : .RGBA8, colorSpace: CGColorSpace(name: tiff ? CGColorSpace.rommrgb : CGColorSpace.sRGB)!)!
+        // Like Lightroom, write TIFFs without an alpha channel.
+        let opaque = CGImage(width: w, height: h, bitsPerComponent: cg.bitsPerComponent, bitsPerPixel: cg.bitsPerPixel, bytesPerRow: cg.bytesPerRow,
+                             space: cg.colorSpace!, bitmapInfo: CGBitmapInfo(rawValue: cg.bitmapInfo.rawValue & ~CGBitmapInfo.alphaInfoMask.rawValue | CGImageAlphaInfo.noneSkipLast.rawValue),
+                             provider: cg.dataProvider!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
         let url = folder.appending(path: String(format: "DSC_%04d.%@", i + 1, ext))
         let dest = CGImageDestinationCreateWithURL(url as CFURL, (tiff ? UTType.tiff : .jpeg).identifier as CFString, 1, nil)!
-        CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.92,
+        CGImageDestinationAddImage(dest, opaque, [kCGImageDestinationLossyCompressionQuality: 0.92,
             kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: stamp.string(from: start.addingTimeInterval(Double(i) * 8))]] as CFDictionary)
         if !CGImageDestinationFinalize(dest) { fail("Could not write \(url.path)") }
     } }

@@ -62,7 +62,7 @@ public enum FolderScanner {
     private static func read(_ url: URL) -> SourceFrame? {
         guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
               let size = values.fileSize, size > 0, let modified = values.contentModificationDate,
-              FileIntegrity.looksComplete(url, size: size),
+              FileIntegrity.looksComplete(url),
               let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               var w = props[kCGImagePropertyPixelWidth] as? Int, var h = props[kCGImagePropertyPixelHeight] as? Int,
@@ -111,57 +111,5 @@ public enum FolderScanner {
         let groups = Dictionary(grouping: r.frames) { "\($0.width)x\($0.height)" }
         guard groups.count > 1, let main = groups.max(by: { $0.value.count < $1.value.count })?.key else { return }
         r.mismatched = r.frames.filter { "\($0.width)x\($0.height)" != main }.map(\.name)
-    }
-}
-
-/// Catches photos that are still being written. ImageIO opens a half-written JPEG
-/// without complaint and fills the rest with grey, so it has to be checked here.
-enum FileIntegrity {
-    static func looksComplete(_ url: URL, size: Int) -> Bool {
-        guard let file = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? file.close() }
-        func bytes(at offset: Int, count: Int) -> [UInt8] {
-            guard offset >= 0, offset < size, (try? file.seek(toOffset: UInt64(offset))) != nil else { return [] }
-            return (try? file.read(upToCount: min(count, size - offset))).flatMap { $0 }.map { [UInt8]($0) } ?? []
-        }
-        let head = bytes(at: 0, count: 8)
-        guard head.count == 8 else { return false }
-        if head[0] == 0xFF, head[1] == 0xD8 {
-            let tail = bytes(at: max(0, size - 4096), count: 4096)
-            return zip(tail, tail.dropFirst()).contains { $0 == 0xFF && $1 == 0xD9 }
-        }
-        if Array(head[0..<4]) == [0x89, 0x50, 0x4E, 0x47] {
-            return String(decoding: bytes(at: max(0, size - 12), count: 12), as: UTF8.self).contains("IEND")
-        }
-        let little = head[0] == 0x49 && head[1] == 0x49
-        guard little || (head[0] == 0x4D && head[1] == 0x4D) else { return true }
-
-        func int(_ b: ArraySlice<UInt8>) -> Int { (little ? Array(b.reversed()) : Array(b)).reduce(0) { $0 << 8 | Int($1) } }
-        guard int(head[2..<4]) == 42 else { return true } // BigTIFF: left to the decoder
-        let ifd = int(head[4..<8])
-        let countBytes = bytes(at: ifd, count: 2)
-        guard countBytes.count == 2 else { return false }
-        let entries = int(countBytes[0..<2])
-        let table = bytes(at: ifd + 2, count: entries * 12)
-        guard table.count == entries * 12 else { return false }
-        // The last strip or tile must end inside the file.
-        func lastValue(_ tag: Int) -> Int?? {
-            for e in 0..<entries {
-                let b = table[(e * 12)..<(e * 12 + 12)], s = b.startIndex
-                guard int(b[s..<s + 2]) == tag else { continue }
-                let width = int(b[s + 2..<s + 4]) == 3 ? 2 : 4, n = int(b[s + 4..<s + 8])
-                guard n > 0 else { return .some(nil) }
-                if n * width <= 4 { return int(b[(s + 8 + (n - 1) * width)..<(s + 8 + n * width)]) }
-                let v = bytes(at: int(b[s + 8..<s + 12]) + (n - 1) * width, count: width)
-                return v.count == width ? int(v[0..<width]) : .some(nil)
-            }
-            return nil
-        }
-        for (offsetTag, countTag) in [(273, 279), (324, 325)] {
-            guard let offset = lastValue(offsetTag) else { continue }
-            guard let offset, let count = lastValue(countTag), let count else { return false }
-            return offset + count <= size
-        }
-        return true
     }
 }

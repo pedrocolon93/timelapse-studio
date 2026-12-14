@@ -126,12 +126,12 @@ public final class Exporter: @unchecked Sendable {
     /// As many frames at once as the Mac has cores, but never more than a quarter of its memory.
     static func workerCount(_ frames: [SourceFrame], minWidth: Int) -> Int {
         let largest = frames.map { f -> Int in
-            let jpeg = ["jpg", "jpeg"].contains(f.url.pathExtension.lowercased())
-            let factor = jpeg ? ([8, 4, 2].first { f.width / $0 >= minWidth } ?? 1) : 1
+            let jpeg = ImageLoader.isJPEG(f)
+            let factor = jpeg ? ImageLoader.reduction(f, minWidth: minWidth) ?? 1 : 1
             return (f.width / factor) * (f.height / factor) * (jpeg ? 4 : 8)
         }.max() ?? 1
-        // Decoded once by ImageIO and held once more as a texture.
-        let budget = Int(ProcessInfo.processInfo.physicalMemory / 4) / (largest * 2)
+        // Each photo is held decoded, as a texture, and in part as scaled copies.
+        let budget = Int(ProcessInfo.processInfo.physicalMemory / 4) / (largest * 3)
         return max(2, min(ProcessInfo.processInfo.activeProcessorCount, budget))
     }
 }

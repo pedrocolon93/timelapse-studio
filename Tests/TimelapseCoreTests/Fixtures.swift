@@ -54,4 +54,21 @@ enum Fixture {
         precondition(CGImageDestinationFinalize(dest))
         return url
     }
+
+    /// A bare uncompressed RGB16 TIFF, holding the same pixels as `profileFrom`.
+    static func rgb16TIFF(_ w: Int, _ h: Int, bigEndian: Bool, profileFrom image: CGImage) -> Data {
+        func b(_ v: Int, _ n: Int) -> [UInt8] { let a = (0..<n).map { UInt8(v >> (8 * (n - 1 - $0)) & 255) }; return bigEndian ? a : a.reversed() }
+        let src = image.dataProvider!.data! as Data
+        var pixels: [UInt8] = []
+        for y in 0..<h { for x in 0..<w { for c in 0..<3 {
+            let i = y * image.bytesPerRow + x * 8 + c * 2
+            pixels += b(Int(src[i]) | Int(src[i + 1]) << 8, 2)
+        } } }
+        let entries: [(Int, Int, Int, Int)] = [(256, 4, 1, w), (257, 4, 1, h), (258, 3, 3, 8), (259, 3, 1, 1), (262, 3, 1, 2),
+                                               (273, 4, 1, 14), (277, 3, 1, 3), (278, 4, 1, h), (279, 4, 1, pixels.count), (284, 3, 1, 1)]
+        var d = Data((bigEndian ? [0x4D, 0x4D] : [0x49, 0x49]) + b(42, 2) + b(14 + pixels.count, 4) + b(16, 2) + b(16, 2) + b(16, 2) + pixels)
+        d += b(entries.count, 2)
+        for (tag, type, n, v) in entries { d += b(tag, 2) + b(type, 2) + b(n, 4) + (type == 3 && n == 1 ? b(v, 2) + [0, 0] : b(v, 4)) }
+        return d + Data([0, 0, 0, 0])
+    }
 }
