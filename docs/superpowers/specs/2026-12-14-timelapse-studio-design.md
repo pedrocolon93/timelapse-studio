@@ -1,7 +1,7 @@
 # Timelapse Studio — Design
 
 Date: 2026-12-14
-Status: Draft, awaiting approval
+Status: Approved 2026-12-14
 
 ## Intent and why
 
@@ -114,7 +114,11 @@ The user picked **A**: they are on a Mac and speed is the core requirement.
   crop drops below output resolution.
 - **Performance bar**: on an M-series Pro Mac, 24 MP JPEG → 4K HEVC at ≥ 60 fps, and
   45 MP 16-bit TIFF → 4K ProRes 422 HQ at ≥ 25 fps. A benchmark target measures this.
-- **Prototype**: the OpenDesign prototype sets layout and interaction. It is not a
+- **Re-export from Lightroom** (user did not answer; assumed yes): analysis and
+  proxies are cached per file, keyed by path + size + modification time. The folder is
+  rescanned when a project opens and whenever the app regains focus; only changed
+  photos are analyzed again.
+- **Prototype**: saved at `docs/design/prototype.html`. The OpenDesign prototype sets layout and interaction. It is not a
   pixel-exact spec; native macOS controls take precedence.
 
 ## Left to the builder
