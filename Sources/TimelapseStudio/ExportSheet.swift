@@ -124,8 +124,8 @@ struct ExportSheet: View {
                 Text("About \(estimate.formatted(.byteCount(style: .file)))").foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
                 Button("Cancel", role: .cancel) { model.showExport = false }.keyboardShortcut(.cancelAction)
-                Button { if FileManager.default.fileExists(atPath: destination.path) { confirmReplace = true } else { start() } } label: { Text("Export").foregroundStyle(.black) }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button { if FileManager.default.fileExists(atPath: destination.path) { confirmReplace = true } else { start() } } label: { Text("Export")}
+                    .buttonStyle(AmberButton()).keyboardShortcut(.defaultAction)
                     .disabled(problem != nil || cleanName.isEmpty || (model.analysis != nil && s.deflicker.enabled))
             }.controlSize(.large)
         }
@@ -220,7 +220,7 @@ struct ExportSheet: View {
                 Button("Done") { model.showExport = false }.keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                Button { NSWorkspace.shared.open(url) } label: { Text("Play").foregroundStyle(.black) }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button { NSWorkspace.shared.open(url) } label: { Text("Play")}.buttonStyle(AmberButton()).keyboardShortcut(.defaultAction)
             }.controlSize(.large)
         }.padding(24)
     }

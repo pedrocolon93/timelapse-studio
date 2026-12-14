@@ -83,8 +83,8 @@ struct StartView: View {
             HStack {
                 Button("Cancel") { model.pending = nil }
                 Spacer()
-                Button { Task { await model.createProject() } } label: { Text("Open in Editor").foregroundStyle(.black) }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button { Task { await model.createProject() } } label: { Text("Open in Editor")}
+                    .buttonStyle(AmberButton()).keyboardShortcut(.defaultAction)
             }.controlSize(.large)
         }.padding(24)
     }

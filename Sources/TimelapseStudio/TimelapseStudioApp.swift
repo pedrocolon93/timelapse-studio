@@ -59,6 +59,10 @@ import TimelapseCore
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) == true } ? nil : event
         }
+        // Sheets block quitting by default, which would hide the question about a running export.
+        NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in for window in NSApp.windows { window.attachedSheet?.preventsApplicationTerminationWhenModal = false } }
+        }
         Task.detached(priority: .background) { [analyzer = model.analyzer] in analyzer.prune() }
     }
 

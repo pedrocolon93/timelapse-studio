@@ -5,7 +5,8 @@ import Foundation
 
 /// Applies one frame's parameters. All math happens in linear light on the GPU.
 public final class FrameRenderer: @unchecked Sendable {
-    public static let rec709 = CGColorSpace(name: CGColorSpace.itur_709)!
+    /// Rec. 709 as Apple's players read it. `itur_709` assumes a different curve, which makes movies look lighter than the photos.
+    public static let rec709 = CGColorSpace(name: CGColorSpace.coreMedia709)!
 
     public let context: CIContext
 

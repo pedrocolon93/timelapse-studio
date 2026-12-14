@@ -37,6 +37,23 @@ import Testing
         return frames
     }
 
+    /// Reads the movie the way QuickTime does, then compares it with the photo itself.
+    @Test(arguments: Codec.allCases) func movieLooksLikeThePhotosInQuickTime(codec: Codec) async throws {
+        let t = try timeline(8, codec: codec), url = out.url.appending(path: "c." + codec.fileExtension)
+        try Exporter(timeline: t, destination: url).run { _ in }
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.requestedTimeToleranceBefore = .zero; generator.requestedTimeToleranceAfter = .zero
+        for i in 0..<8 {
+            let image = try await generator.image(at: CMTime(value: Int64(i), timescale: 25)).image
+            var p = [UInt8](repeating: 0, count: 640 * 360 * 4)
+            CGContext(data: &p, width: 640, height: 360, bitsPerComponent: 8, bytesPerRow: 2560, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.draw(image, in: CGRect(x: 0, y: 0, width: 640, height: 360))
+            func sRGB(_ linear: Double) -> Double { 255 * (1.055 * pow(linear, 1 / 2.4) - 0.055) } // fixture values are linear
+            let v = 0.05 + 0.6 * Double(i) / 7, at = 180 * 2560 + 40 * 4
+            #expect(abs(Double(p[at]) - sRGB(v)) < 4 && abs(Double(p[at + 1]) - sRGB(v * 0.8)) < 4, "frame \(i): \(p[at]), \(p[at + 1]) for \(sRGB(v)), \(sRGB(v * 0.8))")
+        }
+    }
+
     @Test(arguments: Codec.allCases) func writesACorrectMovie(codec: Codec) async throws {
         let t = try timeline(codec: codec), url = out.url.appending(path: "m." + codec.fileExtension)
         var last: ExportProgress?

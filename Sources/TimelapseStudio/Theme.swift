@@ -47,3 +47,13 @@ struct ThumbView: View {
             .task(id: key) { if let new = await load(), !Task.isCancelled { image = new } }
     }
 }
+
+/// The main action of a screen. Stays amber and readable when the window is in the background.
+struct AmberButton: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.fontWeight(.medium).foregroundStyle(.black).padding(.horizontal, 14).frame(height: 28)
+            .background(Color.amber.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 7))
+            .opacity(isEnabled ? 1 : 0.4)
+    }
+}

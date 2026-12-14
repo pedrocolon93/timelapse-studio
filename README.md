@@ -1,0 +1,51 @@
+# Timelapse Studio
+
+A native Mac app that turns a folder of photos exported from Lightroom into a timelapse video. It removes flicker, ramps exposure between keyframes, and adds a slow pan or zoom.
+
+Requires macOS 15 or later. Building requires Xcode.
+
+## Build and run
+
+```sh
+scripts/build-app.sh
+open "build/Timelapse Studio.app"
+```
+
+Drag the app to Applications to keep it. The build is signed for your own Mac only; set `SIGN_IDENTITY` to use a certificate.
+
+## Use
+
+1. Export your edited photos from Lightroom to a folder (JPEG, TIFF, HEIC or PNG).
+2. Drop the folder on the window. The app orders the photos by capture time and points out missing, duplicate and damaged ones.
+3. Adjust **Deflicker**, add **Exposure Ramp** keyframes, and turn on **Slow pan** if you want movement.
+4. Export as HEVC 10-bit, H.264, ProRes 422 HQ or ProRes 4444, at up to 8K.
+
+Your photos are never changed. If you export them again from Lightroom, the app notices when you switch back to it.
+
+| Key | Action |
+| --- | --- |
+| Space | Play or pause |
+| ← → | Move one frame (with Shift, ten) |
+| K | Add a keyframe |
+| ↑ ↓ | Previous or next keyframe |
+| I, O | Start or end the video here |
+| B | Compare before and after |
+| Delete | Remove the selected keyframe |
+| ⌘E | Export |
+
+## Speed
+
+Measured on an M5 Pro with generated photos, with `timelapse-bench`:
+
+| Photos | Video | Frames per second |
+| --- | --- | --- |
+| 24 MP JPEG | 4K HEVC 10-bit | 67 |
+| 24 MP JPEG, 13 MB each, 4:4:4 | 4K HEVC 10-bit | 41 |
+| 24 MP JPEG | 4K ProRes 422 HQ | 83 |
+| 45 MP 16-bit TIFF | 4K ProRes 422 HQ | 29 the first time, 42 once the files are in memory |
+
+Reading the photos is the slow part, so larger files take longer. High-quality Lightroom JPEGs are closer to the second row.
+
+## Development
+
+`scripts/test.sh` runs the tests. `Sources/TimelapseCore` holds scanning, the correction maths, rendering and export; `Sources/TimelapseStudio` is the app. The design is in `docs/superpowers/specs`.
