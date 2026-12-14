@@ -15,6 +15,8 @@ public struct ScanResult: Sendable {
     public var mismatched: [String] = []
     public var unreadable: [String] = []
     public var interval: TimeInterval?
+
+    public init() {}
 }
 
 public enum FolderScanner {

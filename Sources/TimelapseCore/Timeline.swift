@@ -25,7 +25,8 @@ public struct Timeline: Sendable {
     private let indexByName: [String: Int]
     private let exposure: Ramp, temperature: Ramp, tint: Ramp
 
-    public init(frames all: [SourceFrame], luminance measured: [String: Double], settings: ProjectSettings) {
+    /// Pass the previous timeline to skip smoothing again when nothing that affects it has changed.
+    public init(frames all: [SourceFrame], luminance measured: [String: Double], settings: ProjectSettings, reusing old: Timeline? = nil) {
         let frames = settings.excluded.isEmpty ? all : all.filter { !settings.excluded.contains($0.name) }
         let index = Dictionary(frames.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { a, _ in a })
         self.frames = frames
@@ -36,14 +37,18 @@ public struct Timeline: Sendable {
         let b = settings.trimOut.flatMap { index[$0] } ?? frames.count - 1
         range = frames.isEmpty ? 0..<0 : min(a, b)..<(max(a, b) + 1)
 
-        // Frames without a measurement are skipped, not treated as black.
         let levels = frames.map { measured[$0.name] }
         luminance = levels
-        let known = levels.indices.filter { levels[$0] != nil }
-        let fixes = Deflicker.corrections(luminance: known.map { levels[$0]! }, settings: settings.deflicker)
-        var corrections = [Double](repeating: 0, count: frames.count)
-        for (i, ev) in zip(known, fixes) { corrections[i] = ev }
-        self.corrections = corrections
+        if let old, old.settings.deflicker == settings.deflicker, old.luminance == levels {
+            corrections = old.corrections
+        } else {
+            // Frames without a measurement are skipped, not treated as black.
+            let known = levels.indices.filter { levels[$0] != nil }
+            let fixes = Deflicker.corrections(luminance: known.map { levels[$0]! }, settings: settings.deflicker)
+            var all = [Double](repeating: 0, count: frames.count)
+            for (i, ev) in zip(known, fixes) { all[i] = ev }
+            corrections = all
+        }
 
         var byIndex: [Int: Keyframe] = [:]
         for k in settings.keyframes { if let i = index[k.frame] { byIndex[i] = k } }

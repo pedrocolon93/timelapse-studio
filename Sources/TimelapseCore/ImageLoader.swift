@@ -45,16 +45,19 @@ public enum ImageLoader {
         if let space = lazy.colorSpace, space.model == .rgb, let plain = TIFFReader.image(file, colorSpace: space) {
             return plain.oriented(orientation)
         }
-        // Asking the provider for the pixels decodes right here. The documented way,
-        // kCGImageSourceShouldCacheImmediately, sends every image in the app through one
-        // internal queue, which made exports 5 to 10 times slower.
-        guard let pixels = lazy.dataProvider?.data, CFDataGetLength(pixels) >= lazy.bytesPerRow * (lazy.height - 1) + lazy.width * lazy.bitsPerPixel / 8,
-              let space = lazy.colorSpace, let provider = CGDataProvider(data: pixels),
-              let image = CGImage(width: lazy.width, height: lazy.height, bitsPerComponent: lazy.bitsPerComponent, bitsPerPixel: lazy.bitsPerPixel,
-                                  bytesPerRow: lazy.bytesPerRow, space: space, bitmapInfo: lazy.bitmapInfo, provider: provider,
-                                  decode: lazy.decode, shouldInterpolate: true, intent: lazy.renderingIntent)
-        else { throw TimelapseError.unreadable(frame.name) }
+        guard let image = decodeNow(lazy) else { throw TimelapseError.unreadable(frame.name) }
         return CIImage(cgImage: image).oriented(orientation)
+    }
+
+    /// Asking the provider for the pixels decodes on the calling thread. The documented way,
+    /// kCGImageSourceShouldCacheImmediately, sends every image in the app through one internal
+    /// queue, which made exports 5 to 10 times slower.
+    private static func decodeNow(_ lazy: CGImage) -> CGImage? {
+        guard let pixels = lazy.dataProvider?.data, CFDataGetLength(pixels) >= lazy.bytesPerRow * (lazy.height - 1) + lazy.width * lazy.bitsPerPixel / 8,
+              let space = lazy.colorSpace, let provider = CGDataProvider(data: pixels) else { return nil }
+        return CGImage(width: lazy.width, height: lazy.height, bitsPerComponent: lazy.bitsPerComponent, bitsPerPixel: lazy.bitsPerPixel,
+                       bytesPerRow: lazy.bytesPerRow, space: space, bitmapInfo: lazy.bitmapInfo, provider: provider,
+                       decode: lazy.decode, shouldInterpolate: true, intent: lazy.renderingIntent)
     }
 
     static func isJPEG(_ frame: SourceFrame) -> Bool { ["jpg", "jpeg"].contains(frame.url.pathExtension.lowercased()) }
@@ -62,7 +65,7 @@ public enum ImageLoader {
     /// How much smaller a JPEG can be decoded and still be `minWidth` wide.
     static func reduction(_ frame: SourceFrame, minWidth: Int) -> Int? { [8, 4, 2].first { frame.width / $0 >= minWidth } }
 
-    static func thumbnail(_ url: URL, longEdge: Int) -> CGImage? {
+    public static func thumbnail(_ url: URL, longEdge: Int) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         // "Always" ignores the embedded thumbnail, which can be tiny or out of date.
         return CGImageSourceCreateThumbnailAtIndex(source, 0, [
@@ -74,7 +77,8 @@ public enum ImageLoader {
     }
 
     public static func decoded(_ url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let lazy = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        return decodeNow(lazy)
     }
 }

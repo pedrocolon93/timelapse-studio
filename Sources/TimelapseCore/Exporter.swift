@@ -8,6 +8,10 @@ public struct ExportProgress: Sendable {
     public var total: Int
     public var fps: Double
     public var remaining: TimeInterval
+
+    public init(completed: Int, total: Int, fps: Double, remaining: TimeInterval) {
+        (self.completed, self.total, self.fps, self.remaining) = (completed, total, fps, remaining)
+    }
 }
 
 /// Writes the trimmed sequence to a movie.
