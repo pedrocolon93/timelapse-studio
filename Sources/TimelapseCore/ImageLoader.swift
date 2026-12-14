@@ -31,7 +31,9 @@ public enum ImageLoader {
     /// JPEGs can be decoded at 1/2, 1/4 or 1/8 size far faster than in full. That is used
     /// only while the result is still at least `minWidth` pixels wide.
     public static func full(_ frame: SourceFrame, minWidth: Int = .max) throws -> CIImage {
-        guard let source = CGImageSourceCreateWithURL(frame.url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
+        let size = (try? FileManager.default.attributesOfItem(atPath: frame.url.path)[.size] as? Int) ?? 0
+        guard size > 0, FileIntegrity.looksComplete(frame.url, size: size),
+              let source = CGImageSourceCreateWithURL(frame.url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { throw TimelapseError.unreadable(frame.name) }
         var options: [CFString: Any] = [kCGImageSourceShouldCacheImmediately: true]
         if ["jpg", "jpeg"].contains(frame.url.pathExtension.lowercased()),

@@ -50,12 +50,14 @@ public final class FrameRenderer: @unchecked Sendable {
         return graded(scaled, p)
     }
 
-    public func render(_ image: CIImage, to buffer: CVPixelBuffer) {
+    public func render(_ image: CIImage, to buffer: CVPixelBuffer) throws {
         CVBufferSetAttachment(buffer, kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2, .shouldPropagate)
         CVBufferSetAttachment(buffer, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_ITU_R_709_2, .shouldPropagate)
         CVBufferSetAttachment(buffer, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
-        context.render(image, to: buffer,
-                       bounds: CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer)),
-                       colorSpace: FrameRenderer.rec709)
+        let target = CIRenderDestination(pixelBuffer: buffer)
+        target.colorSpace = FrameRenderer.rec709
+        target.isDithered = true // keeps smooth skies from showing bands
+        _ = try context.startTask(toRender: image, from: CGRect(x: 0, y: 0, width: target.width, height: target.height),
+                                  to: target, at: .zero).waitUntilCompleted()
     }
 }

@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     targets: [
         .target(name: "TimelapseCore"),
+        .executableTarget(name: "timelapse-bench", dependencies: ["TimelapseCore"]),
         .testTarget(name: "TimelapseCoreTests", dependencies: ["TimelapseCore"]),
     ],
     swiftLanguageModes: [.v5]
