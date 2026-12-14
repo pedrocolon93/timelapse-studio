@@ -50,7 +50,8 @@ public final class Exporter: @unchecked Sendable {
            free > 0, Int(free) < needed { throw TimelapseError.diskFull(needed: needed, free: Int(free)) }
 
         // Written under a temporary name, so a failed export never damages an existing movie.
-        let partial = folder.appending(path: ".\(UUID().uuidString).\(settings.codec.fileExtension)")
+        Exporter.removeLeftovers(in: folder)
+        let partial = folder.appending(path: "\(Exporter.partialPrefix)\(UUID().uuidString).\(settings.codec.fileExtension)")
         defer { try? FileManager.default.removeItem(at: partial) }
         let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Exporting a timelapse")
         defer { ProcessInfo.processInfo.endActivity(activity) }
@@ -60,6 +61,17 @@ public final class Exporter: @unchecked Sendable {
             _ = try FileManager.default.replaceItemAt(destination, withItemAt: partial)
         } else {
             try FileManager.default.moveItem(at: partial, to: destination)
+        }
+    }
+
+    private static let partialPrefix = ".timelapse-partial-"
+
+    /// Hidden partial movies stay behind only after a crash, and can be huge. One still being written has a recent date.
+    private static func removeLeftovers(in folder: URL) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files where file.lastPathComponent.hasPrefix(partialPrefix) {
+            let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            if let date, date.timeIntervalSinceNow < -300 { try? FileManager.default.removeItem(at: file) }
         }
     }
 

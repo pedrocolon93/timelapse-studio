@@ -78,6 +78,12 @@ struct ExportSheet: View {
         .frame(width: 540)
         .interactiveDismissDisabled(job.isRunning)
         .onAppear { job.reset(); name = freshName(); checkSpace() }
+        .task { // Lightroom may still be writing, so look again now and for as long as photos are being left out.
+            while !Task.isCancelled {
+                if case .ready = job.state { await model.rescan() }
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 
     private func freshName() -> String {
@@ -120,6 +126,11 @@ struct ExportSheet: View {
             }
             if let problem { Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.yellow) }.font(.callout) }
             else if model.analysis != nil && s.deflicker.enabled { Label("Still measuring brightness. You can export when that’s done.", systemImage: "hourglass").font(.callout).foregroundStyle(.secondary) }
+            if let first = model.scan.unreadable.first {
+                let n = model.scan.unreadable.count
+                Label { Text(n == 1 ? "\(first) can’t be read and won’t be in the video." : "\(n) photos can’t be read and won’t be in the video, starting with \(first).") + Text(" If Lightroom is still exporting, wait for it to finish.") }
+                    icon: { Image(systemName: "xmark.octagon").foregroundStyle(.red) }.font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Text("About \(estimate.formatted(.byteCount(style: .file)))").foregroundStyle(.secondary).monospacedDigit()
                 Spacer()

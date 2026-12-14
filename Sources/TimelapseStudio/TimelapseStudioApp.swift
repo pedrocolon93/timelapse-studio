@@ -15,7 +15,7 @@ import TimelapseCore
         .defaultSize(width: 1440, height: 900)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Open Folder…") { chooseFolder(model) }.keyboardShortcut("o")
+                Button("Open Folder…") { chooseFolder(model) }.keyboardShortcut("o").disabled(delegate.job.isRunning)
             }
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") { model.undo() }.keyboardShortcut("z").disabled(!model.canUndo)
@@ -54,6 +54,11 @@ import TimelapseCore
     let model = AppModel()
     let job = ExportJob()
     private var monitor: Any?
+
+    override init() {
+        super.init()
+        model.isExporting = { [job] in job.isRunning }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

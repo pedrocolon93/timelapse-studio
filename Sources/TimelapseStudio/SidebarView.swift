@@ -3,6 +3,7 @@ import TimelapseCore
 
 struct SidebarView: View {
     @Bindable var model: AppModel
+    @State private var removing: Project?
 
     var body: some View {
         List {
@@ -15,6 +16,9 @@ struct SidebarView: View {
             if model.project != nil, hasChecks { Section("Sequence checks") { checks } }
         }
         .listStyle(.sidebar)
+        .confirmationDialog("Delete the project “\(removing?.name ?? "")”?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { p in
+            Button("Delete Project", role: .destructive) { model.remove(p) }
+        } message: { _ in Text("Its keyframes and settings will be lost. Your photos and videos stay where they are.") }
     }
 
     private func row(_ p: Project) -> some View {
@@ -31,7 +35,7 @@ struct SidebarView: View {
         .accessibilityAddTraits(isOpen ? .isSelected : [])
         .contextMenu {
             Button("Show Photos in Finder") { NSWorkspace.shared.activateFileViewerSelecting([p.folder]) }
-            Button("Remove from List", role: .destructive) { model.remove(p) }
+            Button("Delete Project…", role: .destructive) { removing = p }
         }
     }
 

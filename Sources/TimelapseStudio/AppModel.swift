@@ -26,6 +26,12 @@ struct PendingFolder {
     private(set) var luminance: [String: Double] = [:]
     private(set) var timeline = Timeline(frames: [], luminance: [:], settings: ProjectSettings())
     private var frames: [SourceFrame] = []
+    /// The folder scan exactly as it came back, to tell whether anything changed.
+    @ObservationIgnored private var lastScan = ScanResult()
+    /// Versions of photos that turned out to be damaged when decoded. A new export gets a new key and is tried again.
+    @ObservationIgnored private var damaged: Set<String> = []
+    /// Counts requests to open something, so a slow scan can't replace a newer choice.
+    @ObservationIgnored private var request = 0
 
     // Start screen
     private(set) var scanning: (name: String, done: Int, total: Int)?
@@ -56,6 +62,8 @@ struct PendingFolder {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var sharpTask: Task<Void, Never>?
     @ObservationIgnored private var isRescanning = false
+    /// Set by the app. The open project can't be switched while its video is being written.
+    @ObservationIgnored var isExporting: () -> Bool = { false }
 
     private var undoStack: [ProjectSettings] = []
     private var redoStack: [ProjectSettings] = []
@@ -75,6 +83,7 @@ struct PendingFolder {
     // MARK: Opening
 
     func openFolder(_ url: URL) async {
+        guard !isExporting() else { NSSound.beep(); return }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return }
         // Dropping one photo means "this folder".
@@ -103,6 +112,7 @@ struct PendingFolder {
 
     func open(_ target: Project) async {
         guard target.id != project?.id else { return }
+        guard !isExporting() else { NSSound.beep(); return }
         close()
         pending = nil
         guard let folder = target.resolvedFolder() else {
@@ -117,15 +127,19 @@ struct PendingFolder {
     }
 
     private func scanFolder(_ folder: URL) async -> ScanResult? {
+        request += 1
+        let mine = request
         scanning = (folder.lastPathComponent, 0, 0)
-        defer { scanning = nil }
+        defer { if mine == request { scanning = nil } }
         do {
-            return try await Task.detached(priority: .userInitiated) {
+            let result = try await Task.detached(priority: .userInitiated) {
                 try FolderScanner.scan(folder) { done, total in
-                    Task { @MainActor in if self.scanning != nil { self.scanning = (folder.lastPathComponent, done, total) } }
+                    Task { @MainActor in if mine == self.request, self.scanning != nil { self.scanning = (folder.lastPathComponent, done, total) } }
                 }
             }.value
+            return mine == request ? result : nil
         } catch {
+            guard mine == request else { return nil }
             message = "“\(folder.lastPathComponent)” can’t be opened. \(error.localizedDescription)"
             return nil
         }
@@ -135,6 +149,7 @@ struct PendingFolder {
         project = new
         undoStack = []; redoStack = []; editKey = nil
         luminance = [:]
+        damaged = []
         use(result)
         playhead = timeline.range.lowerBound
         showCurrent()
@@ -142,8 +157,10 @@ struct PendingFolder {
     }
 
     private func use(_ result: ScanResult) {
+        lastScan = result
         scan = result
-        frames = result.frames
+        frames = result.frames.filter { !damaged.contains($0.cacheKey) }
+        scan.unreadable = (result.unreadable + result.frames.filter { damaged.contains($0.cacheKey) }.map(\.name)).sorted()
         refresh()
         guard let first = timeline.frames.first else { return }
         project?.frameCount = timeline.frames.count
@@ -154,18 +171,24 @@ struct PendingFolder {
 
     /// Back to the start screen.
     func close() {
+        guard !isExporting() else { NSSound.beep(); return }
+        request += 1
+        scanning = nil
         pause()
         saveNow()
         analysisFlag.set()
         sharpTask?.cancel()
         analysis = nil
-        project = nil; scan = ScanResult(); frames = []; luminance = [:]; picture = nil
+        project = nil; scan = ScanResult(); lastScan = ScanResult(); frames = []; luminance = [:]; picture = nil
         selectedKeyframe = nil; showExport = false
         refresh()
     }
 
     func remove(_ target: Project) {
-        if project?.id == target.id { close() }
+        if project?.id == target.id {
+            close()
+            guard project == nil else { return }
+        }
         store.delete(target)
         projects.removeAll { $0.id == target.id }
     }
@@ -181,7 +204,7 @@ struct PendingFolder {
         defer { isRescanning = false }
         guard let result = try? await Task.detached(operation: { try FolderScanner.scan(folder) }).value,
               project?.id == current.id, !result.frames.isEmpty,
-              result.frames != scan.frames || result.unreadable != scan.unreadable else { return }
+              result.frames != lastScan.frames || result.unreadable != lastScan.unreadable else { return }
         let name = currentFrame?.name
         use(result)
         if let name, let i = timeline.index(of: name) { playhead = i } else { playhead = clamp(playhead) }
@@ -210,6 +233,7 @@ struct PendingFolder {
             if !result.failed.isEmpty {
                 // Damaged photos can't be exported either, so they leave the sequence and get listed.
                 let bad = Set(result.failed)
+                damaged.formUnion(frames.filter { bad.contains($0.name) }.map(\.cacheKey))
                 frames.removeAll { bad.contains($0.name) }
                 scan.unreadable = (scan.unreadable + result.failed).sorted()
             }

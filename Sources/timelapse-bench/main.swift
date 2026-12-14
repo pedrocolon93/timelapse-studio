@@ -83,8 +83,10 @@ func export(_ folder: URL, _ movie: URL, _ codec: Codec, _ size: OutputSize) thr
     s.keyframes = [Keyframe(frame: scan.frames.first!.name), Keyframe(frame: scan.frames.last!.name, exposure: 0.8, temperature: 5200)]
     let t = Timeline(frames: scan.frames, luminance: analysis.luminance, settings: s)
     _ = try timed("Export \(codec.name) \(size.width)x\(size.height)", { $0 }) { try Exporter(timeline: t, destination: movie).run(); return t.range.count }
-    var usage = rusage(); getrusage(RUSAGE_SELF, &usage)
-    print("Peak memory: \(usage.ru_maxrss / 1_048_576) MB")
+    // Not ru_maxrss, which also counts freed pages the system has not taken back yet.
+    var info = rusage_info_v4()
+    _ = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) } }
+    print("Peak memory: \(info.ri_lifetime_max_phys_footprint / 1_048_576) MB")
 }
 
 do {

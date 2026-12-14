@@ -111,4 +111,45 @@ import UniformTypeIdentifiers
         #expect(m.timeline.range == 2..<8)
         m.setTrim(start: 9); #expect(m.timeline.range == 7..<8) // cannot cross the other end
     }
+
+    @Test func theLastProjectClickedIsTheOneThatOpens() async throws {
+        let m = try await opened(300), big = m.project!
+        let other = root.appending(path: "Small")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: photos.appending(path: "1.jpg"), to: other.appending(path: "1.jpg"))
+        await m.openFolder(other); await m.createProject(); await m.analysisTask?.value
+        let small = m.project!
+        m.close()
+        let first = Task { await m.open(big) }
+        await Task.yield()
+        await m.open(small)
+        await first.value
+        #expect(m.project?.id == small.id && m.timeline.frames.count == 1 && m.scanning == nil)
+    }
+
+    @Test func aPhotoThatFailsToDecodeStaysOutUntilItChanges() async throws {
+        let m = try await opened()
+        // A HEIC cut short passes the quick scan, because only decoding reveals the damage.
+        let whole = NSMutableData(), src = CGImageSourceCreateWithURL(photos.appending(path: "1.jpg") as CFURL, nil)!
+        let d = CGImageDestinationCreateWithData(whole, UTType.heic.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImageFromSource(d, src, 0, nil); CGImageDestinationFinalize(d)
+        let bad = photos.appending(path: "20.heic")
+        try (whole as Data).prefix(whole.length - 60).write(to: bad)
+        await m.rescan(); await m.analysisTask?.value
+        #expect(m.timeline.frames.count == 10 && m.scan.unreadable == ["20.heic"])
+        await m.rescan()
+        #expect(m.timeline.frames.count == 10 && m.analysis == nil) // nothing restarted
+        try (whole as Data).write(to: bad)
+        await m.rescan(); await m.analysisTask?.value
+        #expect(m.timeline.frames.count == 11 && m.scan.unreadable.isEmpty)
+    }
+
+    @Test func projectStaysOpenWhileExporting() async throws {
+        let m = try await opened()
+        m.isExporting = { true }
+        m.showExport = true
+        await m.openFolder(root)
+        m.close()
+        #expect(m.project != nil && m.showExport)
+    }
 }

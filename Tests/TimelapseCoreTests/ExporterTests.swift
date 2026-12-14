@@ -37,6 +37,14 @@ import Testing
         return frames
     }
 
+    @Test func leftoversFromACrashAreRemoved() throws {
+        let old = out.url.appending(path: ".timelapse-partial-old.mov"), active = out.url.appending(path: ".timelapse-partial-active.mov")
+        try Data(count: 10).write(to: old); try Data(count: 10).write(to: active)
+        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(-3600)], ofItemAtPath: old.path)
+        try Exporter(timeline: timeline(4), destination: out.url.appending(path: "m.mp4")).run()
+        #expect(Set(try files()) == [".timelapse-partial-active.mov", "m.mp4"])
+    }
+
     /// Reads the movie the way QuickTime does, then compares it with the photo itself.
     @Test(arguments: Codec.allCases) func movieLooksLikeThePhotosInQuickTime(codec: Codec) async throws {
         let t = try timeline(8, codec: codec), url = out.url.appending(path: "c." + codec.fileExtension)
