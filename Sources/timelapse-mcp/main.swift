@@ -12,8 +12,10 @@ private let app: URL? = {
     return url.pathExtension == "app" ? url : nil
 }()
 
+/// Whether the app answers on its control socket.
 private func isListening() -> Bool { (try? ControlClient.send(Data(#"{"tool":"ping"}"#.utf8))) != nil }
 
+/// Opens the app in the background and waits for it to listen. Only one thread does this at a time.
 private func openApp() throws {
     try launch.withLock {
         if isListening() { return }
@@ -29,6 +31,7 @@ private func openApp() throws {
     }
 }
 
+/// Passes a tool call to the app, opening it first if needed. Failures become error results.
 private func call(_ name: String, _ arguments: [String: Any]) -> [String: Any] {
     do {
         let request = MCP.encode(["tool": name, "arguments": arguments])

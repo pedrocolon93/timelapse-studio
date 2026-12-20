@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The app's few colours.
 extension Color {
     /// Used only for selection, keyframes, the corrected curve, the playhead and Export.
     static let amber = Color(red: 1, green: 0x9F / 255, blue: 0x0A / 255)
@@ -9,8 +10,10 @@ extension Color {
     static let hairline = Color.white.opacity(0.09)
 }
 
+/// Formatting shared across the app.
 extension Int { var grouped: String { formatted(.number) } }
 
+/// Display text for choices in the export sheet and inspector.
 extension Codec {
     var detail: String {
         switch self {
@@ -21,6 +24,7 @@ extension Codec {
         }
     }
 }
+/// Labels for pickers.
 extension OutputSize { var label: String { "\(name) · \(width) × \(height)" } }
 extension RampCurve { var label: String { rawValue.capitalized } }
 extension PanEasing {

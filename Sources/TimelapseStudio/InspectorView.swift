@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The right-hand panel: deflicker, exposure ramp, and pan and zoom controls.
 struct InspectorView: View {
     @Bindable var model: AppModel
     @AppStorage("open.deflicker") private var openDeflicker = true
@@ -16,11 +17,12 @@ struct InspectorView: View {
             section("Deflicker", model.settings.deflicker.enabled ? "On" : "Off", $openDeflicker) { deflicker }
             section("Exposure Ramp", countText, $openRamp) { ramp }
             section("Pan & Zoom", model.settings.pan.enabled ? "On" : "Off", $openPan) { pan }
-            }
+        }
     }
 
     private var countText: String { let n = model.keyframes.count; return n == 1 ? "1 keyframe" : "\(n) keyframes" }
 
+    /// A collapsible section with a title and a short status on the right.
     private func section<C: View>(_ title: String, _ detail: String, _ open: Binding<Bool>, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { open.wrappedValue.toggle() } label: {
@@ -35,6 +37,7 @@ struct InspectorView: View {
         }.padding(16).overlay(alignment: .bottom) { Color.hairline.frame(height: 1) }
     }
 
+    /// A binding to a project setting. Changes with the same `key` undo together, as in one slider drag.
     private func bind<T: Equatable>(_ path: WritableKeyPath<ProjectSettings, T>, _ key: String? = nil) -> Binding<T> {
         Binding(get: { model.settings[keyPath: path] }, set: { v in model.edit(key) { $0[keyPath: path] = v } })
     }
@@ -52,6 +55,8 @@ struct InspectorView: View {
     @ViewBuilder private var deflicker: some View {
         toggle("Remove flicker", bind(\.deflicker.enabled))
         Group {
+            Picker("Method", selection: bind(\.deflicker.method)) { ForEach(DeflickerMethod.allCases, id: \.self) { Text($0.name).tag($0) } }
+                .pickerStyle(.menu)
             SliderRow(title: "Strength", value: bind(\.deflicker.strength, "strength"), range: 0...1, reset: 0.8, done: model.endEdit) { "\(Int(($0 * 100).rounded()))%" }
             SliderRow(title: "Smoothing", value: Binding(get: { Double(model.settings.deflicker.window) }, set: { v in model.edit("window") { $0.deflicker.window = Int(v.rounded()) | 1 } }),
                       range: 3...151, reset: 25, done: model.endEdit) { "\(Int($0)) frames" }
@@ -91,6 +96,7 @@ struct InspectorView: View {
         }
     }
 
+    /// A binding to a field of the selected keyframe.
     private func keyBind<T>(_ path: WritableKeyPath<Keyframe, T>, _ key: String? = nil) -> Binding<T> {
         Binding(get: { (model.selected ?? Keyframe(frame: ""))[keyPath: path] }, set: { v in model.editKeyframe(key) { $0[keyPath: path] = v } })
     }
@@ -128,6 +134,7 @@ struct InspectorView: View {
         }
     }
 
+    /// X, Y and width fields for the pan's start or end crop, in percent.
     private func cropRow(_ title: String, _ path: WritableKeyPath<PanSettings, CropRect>) -> some View {
         GridRow {
             Text(title)
@@ -145,14 +152,17 @@ struct InspectorView: View {
             }
         }
     }
+    /// Aspect ratios of the current photo and the video.
     private var aspects: (photo: Double, output: Double) {
         (model.currentFrame.map { Double($0.width) / Double($0.height) } ?? 1.5, model.settings.output.aspect)
     }
+    /// A pan crop as the video will actually use it, after clamping to the photo.
     private func shown(_ path: WritableKeyPath<PanSettings, CropRect>) -> CropRect {
         model.settings.pan[keyPath: path].clamped(photoAspect: aspects.photo, outputAspect: aspects.output)
     }
 }
 
+/// A labelled slider with its value. Double-click the label to reset; `done` ends the undo group.
 private struct SliderRow: View {
     let title: String
     @Binding var value: Double

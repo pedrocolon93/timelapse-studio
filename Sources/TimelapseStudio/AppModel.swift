@@ -11,12 +11,15 @@ final class CancelFlag: @unchecked Sendable {
     func set() { lock.withLock { value = true } }
 }
 
+/// A scanned folder waiting for the user to confirm it as a new project.
 struct PendingFolder {
     var folder: URL
     var result: ScanResult
     var dropDuplicates = true
 }
 
+/// The app's state: the open project, its timeline, playback, analysis and undo history.
+/// Views and assistant tools both change the project only through this model.
 @MainActor @Observable final class AppModel {
     // Projects
     private(set) var projects: [Project] = []
@@ -82,6 +85,7 @@ struct PendingFolder {
 
     // MARK: Opening
 
+    /// Opens the folder's existing project, or scans it and shows it as `pending` for confirmation.
     func openFolder(_ url: URL) async {
         guard !isExporting() else { NSSound.beep(); return }
         var isDirectory: ObjCBool = false
@@ -101,6 +105,7 @@ struct PendingFolder {
         pending = PendingFolder(folder: folder, result: result)
     }
 
+    /// Turns the pending folder into a new project and opens it.
     func createProject() async {
         guard let pending else { return }
         var new = Project(folder: pending.folder)
@@ -110,6 +115,7 @@ struct PendingFolder {
         saveNow()
     }
 
+    /// Rescans a saved project's folder and opens it. Sets `message` if the folder is gone or empty.
     func open(_ target: Project) async {
         guard target.id != project?.id else { return }
         guard !isExporting() else { NSSound.beep(); return }
@@ -126,6 +132,7 @@ struct PendingFolder {
         load(found, result)
     }
 
+    /// Scans in the background. Nil if it failed or a newer request came in meanwhile.
     private func scanFolder(_ folder: URL) async -> ScanResult? {
         request += 1
         let mine = request
@@ -145,6 +152,7 @@ struct PendingFolder {
         }
     }
 
+    /// Makes `new` the open project, clearing history, then starts measuring.
     private func load(_ new: Project, _ result: ScanResult) {
         project = new
         undoStack = []; redoStack = []; editKey = nil
@@ -156,6 +164,7 @@ struct PendingFolder {
         analyze()
     }
 
+    /// Takes a scan as the current set of photos, leaving out ones known to be damaged.
     private func use(_ result: ScanResult) {
         lastScan = result
         scan = result
@@ -184,6 +193,7 @@ struct PendingFolder {
         refresh()
     }
 
+    /// Deletes a project's saved settings. The photos are not touched.
     func remove(_ target: Project) {
         if project?.id == target.id {
             close()
@@ -193,6 +203,7 @@ struct PendingFolder {
         projects.removeAll { $0.id == target.id }
     }
 
+    /// Where a project's cover thumbnail is cached, if it has one.
     func coverURL(_ p: Project) -> URL? { p.cover.map { analyzer.proxyURL(for: SourceFrame(url: p.folder, captureDate: nil, width: 1, height: 1, fileSize: 0, modified: .now)).deletingLastPathComponent().appending(path: $0) } }
 
     // MARK: Keeping up with Lightroom
@@ -214,6 +225,7 @@ struct PendingFolder {
         scheduleSave()
     }
 
+    /// Measures brightness of every photo in the background, cancelling any earlier run.
     private func analyze() {
         analysisFlag.set()
         let flag = CancelFlag()
@@ -243,6 +255,7 @@ struct PendingFolder {
         }
     }
 
+    /// Rebuilds the timeline from the current photos, brightness and settings.
     private func refresh() {
         timeline = Timeline(frames: frames, luminance: luminance, settings: settings, reusing: timeline)
     }
@@ -267,8 +280,10 @@ struct PendingFolder {
         apply(new)
     }
 
+    /// Ends a grouped edit, so the next change gets its own undo step.
     func endEdit() { editKey = nil }
 
+    /// Sets new settings, keeps the playhead on the same photo, and schedules a save.
     private func apply(_ new: ProjectSettings) {
         let name = currentFrame?.name, hadSamePhotos = new.excluded == settings.excluded
         project?.settings = new
@@ -295,11 +310,13 @@ struct PendingFolder {
         apply(next)
     }
 
+    /// Saves shortly after the last change, so a slider drag writes once.
     private func scheduleSave() {
         saveTask?.cancel()
         saveTask = Task { try? await Task.sleep(for: .seconds(0.6)); if !Task.isCancelled { saveNow() } }
     }
 
+    /// Writes the open project to disk and moves it to the top of the list.
     func saveNow() {
         saveTask?.cancel()
         guard var p = project else { return }
@@ -311,6 +328,7 @@ struct PendingFolder {
 
     // MARK: Keyframes
 
+    /// Keyframes whose photo is in the sequence, with their frame index, in order.
     var keyframes: [(index: Int, key: Keyframe)] {
         settings.keyframes.compactMap { k in timeline.keyframeIndex(k).map { ($0, k) } }.sorted { $0.0 < $1.0 }
     }
@@ -326,6 +344,7 @@ struct PendingFolder {
         selectedKeyframe = key.id
     }
 
+    /// Changes the selected keyframe. Calls with the same `key` undo together, like `edit`.
     func editKeyframe(_ key: String? = nil, _ change: (inout Keyframe) -> Void) {
         guard let id = selectedKeyframe else { return }
         edit(key.map { $0 + id.uuidString }) { s in
@@ -333,6 +352,7 @@ struct PendingFolder {
         }
     }
 
+    /// Moves a keyframe to another frame, unless one is already there.
     func moveKeyframe(_ id: UUID, to index: Int) {
         let name = timeline.frames.indices.contains(index) ? timeline.frames[index].name : ""
         guard !name.isEmpty, !settings.keyframes.contains(where: { $0.frame == name && $0.id != id }) else { return }
@@ -346,6 +366,7 @@ struct PendingFolder {
         edit { $0.keyframes.removeAll { $0.id == id } }
     }
 
+    /// Jumps to and selects the next keyframe (positive) or the previous one (negative).
     func stepKeyframe(_ direction: Int) {
         let all = keyframes
         let next = direction > 0 ? all.first { $0.index > playhead } : all.last { $0.index < playhead }
@@ -359,6 +380,7 @@ struct PendingFolder {
     func trimStart() { setTrim(start: playhead) }
     func trimEnd() { setTrim(end: playhead) }
 
+    /// Sets the first and/or last frame of the video by index. Clamped so start never passes end.
     func setTrim(start: Int? = nil, end: Int? = nil, key: String? = nil) {
         guard !timeline.frames.isEmpty else { return }
         let last = timeline.range.upperBound - 1
@@ -404,8 +426,10 @@ struct PendingFolder {
     @ObservationIgnored private var playStart = (time: 0.0, frame: 0)
     @ObservationIgnored private var shownTimes: [Double] = []
 
+    /// Plays or pauses.
     func togglePlay() { isPlaying ? pause() : play() }
 
+    /// Starts looping playback over the trimmed range at the project's frame rate.
     func play() {
         guard timeline.range.count > 1 else { return }
         sharpTask?.cancel()
@@ -425,6 +449,7 @@ struct PendingFolder {
         showCurrent()
     }
 
+    /// Called 120 times a second while playing: picks the frame for the current time and preloads ahead.
     private func tick() {
         let range = timeline.range, now = CACurrentMediaTime()
         guard !range.isEmpty else { return pause() }
@@ -449,6 +474,7 @@ struct PendingFolder {
         }
     }
 
+    /// Changes the frame rate without a jump in playback.
     func changeFPS(_ fps: Int) {
         edit { $0.fps = fps }
         if isPlaying { playStart = (CACurrentMediaTime(), playhead) }

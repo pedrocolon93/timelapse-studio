@@ -30,7 +30,7 @@ import Testing
     }
 
     @Test func badArgumentsNeverReachTheApp() {
-        for args in [#"{"deflicker":{"strength":5}}"#, #"{"deflicker":{"strength":true}}"#, #"{"fps":"24"}"#, #"{"fps":23}"#, #"{"speed":1}"#, #"{"codec":"av1"}"#] {
+        for args in [#"{"deflicker":{"strength":5}}"#, #"{"deflicker":{"strength":true}}"#, #"{"fps":"24"}"#, #"{"fps":23}"#, #"{"speed":1}"#, #"{"codec":"av1"}"#, #"{"deflicker":{"method":"mean"}}"#] {
             let r = ask(#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_settings","arguments":\#(args)}}"#) { _, _ in Issue.record("accepted \(args)"); return [:] }
             #expect((r?["result"] as? [String: Any])?["isError"] as? Bool == true)
         }

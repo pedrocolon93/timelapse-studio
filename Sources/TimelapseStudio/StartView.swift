@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The screen with no project open: a drop zone, the scanned folder's summary, and recent projects.
 struct StartView: View {
     @Bindable var model: AppModel
     var isTargeted: Bool
@@ -59,6 +60,7 @@ struct StartView: View {
         }
     }
 
+    /// What a scanned folder contains, before it becomes a project.
     private func summary(_ p: PendingFolder) -> some View {
         let frames = p.result.frames, first = frames[0]
         return VStack(alignment: .leading, spacing: 18) {
@@ -89,6 +91,7 @@ struct StartView: View {
         }.padding(24)
     }
 
+    /// Duplicates, missing shots and unreadable or odd-sized photos found in the folder.
     @ViewBuilder private func findings(_ p: PendingFolder) -> some View {
         let r = p.result, missing = r.gaps.reduce(0) { $0 + $1.missing }
         VStack(alignment: .leading, spacing: 6) {
@@ -114,6 +117,7 @@ struct StartView: View {
         }
     }
 
+    /// A recent project with its cover picture.
     private func card(_ p: Project) -> some View {
         Button { Task { await model.open(p) } } label: {
             VStack(alignment: .leading, spacing: 8) {

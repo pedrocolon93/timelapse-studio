@@ -9,6 +9,7 @@ enum ExportDestination {
     static func folder(_ path: String = UserDefaults.standard.string(forKey: folderKey) ?? "") -> URL {
         path.isEmpty ? URL.moviesDirectory.appending(path: "Timelapse Studio") : URL(filePath: path)
     }
+    /// A file name without slashes, colons or a leading dot.
     static func clean(_ name: String) -> String {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines).replacing("/", with: "-").replacing(":", with: "-")
         return n.hasPrefix(".") ? String(n.drop { $0 == "." }) : n
@@ -20,7 +21,9 @@ enum ExportDestination {
     }
 }
 
+/// Runs one export at a time on its own thread and publishes its progress and result.
 @MainActor @Observable final class ExportJob {
+    /// What the export sheet shows.
     enum State {
         case ready
         case running(ExportProgress)
@@ -35,6 +38,7 @@ enum ExportDestination {
 
     var isRunning: Bool { if case .running = state { true } else { false } }
 
+    /// Starts writing `timeline` to `url`. Does nothing if an export is already running.
     func start(_ timeline: Timeline, to url: URL, renderer: FrameRenderer) {
         guard !isRunning else { return }
         let total = timeline.range.count, began = ProcessInfo.processInfo.systemUptime
@@ -65,11 +69,15 @@ enum ExportDestination {
         }
     }
 
+    /// Stops the running export. The exporter deletes the unfinished file.
     func cancel() { exporter?.cancel() }
+    /// Waits until the current export has ended.
     func finished() async { await task?.value }
+    /// Back to the options screen, unless an export is running.
     func reset() { if !isRunning { state = .ready } }
 }
 
+/// The export sheet: format and destination options, then progress, then the result.
 struct ExportSheet: View {
     @Bindable var model: AppModel
     let job: ExportJob
@@ -106,6 +114,7 @@ struct ExportSheet: View {
 
     private func freshName() -> String { ExportDestination.freshName(model.project?.name ?? "Timelapse", in: folder, model.settings.codec) }
 
+    /// Looks up free space on the destination's volume.
     private func checkSpace() {
         var at = folder
         while !FileManager.default.fileExists(atPath: at.path), at.path != "/" { at.deleteLastPathComponent() }
@@ -160,6 +169,7 @@ struct ExportSheet: View {
         } message: { Text("A video with this name is already in that folder.") }
     }
 
+    /// Why the export can't start, if it can't.
     private var problem: String? {
         let s = model.settings
         if !s.codec.supports(s.output) { return "H.264 stops at 4096 pixels. Choose HEVC or ProRes for \(s.output.name)." }
@@ -179,6 +189,7 @@ struct ExportSheet: View {
         if panel.runModal() == .OK, let url = panel.url { folderPath = url.path; checkSpace() }
     }
 
+    /// A selectable card for one video format.
     private func preset(_ codec: Codec) -> some View {
         let isOn = model.settings.codec == codec
         return Button { model.edit { $0.codec = codec } } label: {

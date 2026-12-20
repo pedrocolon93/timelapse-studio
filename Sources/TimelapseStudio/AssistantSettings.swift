@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Settings window: turning assistants on or off, and how to connect one.
 struct AssistantSettings: View {
+    /// UserDefaults key for whether assistants may use the app.
     static let key = "allowAssistants"
     let problem: String?
     @AppStorage(AssistantSettings.key) private var allowed = true
@@ -32,6 +33,7 @@ struct AssistantSettings: View {
         .formStyle(.grouped).frame(width: 560).fixedSize(horizontal: false, vertical: true)
     }
 
+    /// A setup snippet with a Copy button.
     private func copyRow(_ title: String, _ hint: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
