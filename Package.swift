@@ -15,6 +15,7 @@ targets += [
     .executableTarget(name: "TimelapseStudio", dependencies: ["TimelapseCore", "TimelapseControl"]),
     .executableTarget(name: "timelapse-mcp", dependencies: ["TimelapseControl"]),
     .executableTarget(name: "timelapse-bench", dependencies: ["TimelapseCore"]),
+    .executableTarget(name: "timelapse-eval", dependencies: ["TimelapseCore"]),
     .testTarget(name: "TimelapseCoreTests", dependencies: ["TimelapseCore"]),
     .testTarget(name: "TimelapseControlTests", dependencies: ["TimelapseControl"]),
     .testTarget(name: "TimelapseStudioTests", dependencies: ["TimelapseStudio", "TimelapseCore", "TimelapseControl"]),
