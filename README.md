@@ -2,6 +2,8 @@
 
 A native Mac app that turns a folder of photos exported from Lightroom into a timelapse video. It removes flicker, ramps exposure between keyframes, and adds a slow pan or zoom.
 
+![Deflicker off and on](docs/media/deflicker-before-after.gif)
+
 Requires macOS 15 or later. Building requires Xcode.
 
 ## Build and run
@@ -56,4 +58,13 @@ Reading the photos is the slow part, so larger files take longer. High-quality L
 
 ## Development
 
-`scripts/test.sh` runs the tests. `Sources/TimelapseCore` holds scanning, the correction maths, rendering and export; `Sources/TimelapseStudio` is the app. `Sources/timelapse-mcp` is the helper that assistants start; it passes tool calls to the app over a Unix socket, using the protocol and tool list in `Sources/TimelapseControl`. The design is in `docs/superpowers/specs`.
+`scripts/test.sh` runs the tests. The code is split so the maths runs anywhere:
+
+- `Sources/TimelapseKit` holds settings, the timeline, deflicker, ramps and pans, in plain Swift. It builds on Linux too.
+- `Sources/TimelapseCore` scans, measures, renders and exports on the Mac.
+- `Sources/TimelapseStudio` is the app. `Sources/TimelapseControl` and `Sources/timelapse-mcp` let assistants control it.
+
+More detail:
+
+- [Architecture](docs/ARCHITECTURE.md): how a frame is made, and how to add a deflicker method or another correction.
+- [Deflicker](docs/DEFLICKER.md): how it works, and results on a real sequence.
