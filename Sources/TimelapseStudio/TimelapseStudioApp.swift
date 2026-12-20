@@ -1,4 +1,5 @@
 import SwiftUI
+import TimelapseControl
 import TimelapseCore
 
 @main struct TimelapseStudioApp: App {
@@ -38,6 +39,7 @@ import TimelapseCore
                 Button("Compare Before and After (B)") { model.showBefore.toggle() }
             }
         }
+        Settings { AssistantSettings(problem: delegate.serverProblem).preferredColorScheme(.dark).tint(.amber) }
     }
 }
 
@@ -54,6 +56,8 @@ import TimelapseCore
     let model = AppModel()
     let job = ExportJob()
     private var monitor: Any?
+    private var server: ControlServer?
+    private(set) var serverProblem: String?
 
     override init() {
         super.init()
@@ -68,13 +72,15 @@ import TimelapseCore
         NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in for window in NSApp.windows { window.attachedSheet?.preventsApplicationTerminationWhenModal = false } }
         }
+        let tools = AssistantTools(model: model, job: job)
+        do { server = try ControlServer { await tools.reply(to: $0) } } catch { serverProblem = error.localizedDescription }
         Task.detached(priority: .background) { [analyzer = model.analyzer] in analyzer.prune() }
     }
 
     private func handle(_ event: NSEvent) -> Bool {
         guard model.project != nil, !model.showExport, NSApp.modalWindow == nil,
               event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
-              !(event.window?.firstResponder is NSText) else { return false }
+              event.window?.identifier?.rawValue.contains("Settings") != true, !(event.window?.firstResponder is NSText) else { return false }
         let step = event.modifierFlags.contains(.shift) ? 10 : 1
         switch event.keyCode {
         case 49: model.togglePlay()
@@ -111,7 +117,7 @@ import TimelapseCore
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         model.saveNow()
-        guard job.isRunning else { return .terminateNow }
+        guard job.isRunning else { server?.stop(); return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "Stop the export and quit?"
         alert.informativeText = "The unfinished video will be deleted."

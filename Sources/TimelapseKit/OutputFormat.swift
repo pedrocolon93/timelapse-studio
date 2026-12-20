@@ -7,6 +7,8 @@ public struct OutputSize: Codable, Hashable, Sendable, Identifiable {
     public var id: String { "\(width)x\(height)" }
     public var aspect: Double { Double(width) / Double(height) }
 
+    public init(name: String, width: Int, height: Int) { self.name = name; self.width = width; self.height = height }
+
     public static let uhd = OutputSize(name: "4K UHD", width: 3840, height: 2160)
     public static let all: [OutputSize] = [
         OutputSize(name: "1080p", width: 1920, height: 1080), uhd,
@@ -37,7 +39,7 @@ public enum Codec: String, Codable, CaseIterable, Sendable {
     public func supports(_ size: OutputSize) -> Bool { self != .h264 || max(size.width, size.height) <= 4096 }
 
     /// Typical ProRes rates, and the rates requested from the HEVC and H.264 encoders.
-    var bitsPerPixel: Double {
+    public var bitsPerPixel: Double {
         switch self {
         case .proRes422HQ: 3.55
         case .proRes4444: 5.3
@@ -45,5 +47,5 @@ public enum Codec: String, Codable, CaseIterable, Sendable {
         case .h264: 0.4
         }
     }
-    func bitRate(_ size: OutputSize, fps: Int) -> Double { Double(size.width * size.height * fps) * bitsPerPixel }
+    public func bitRate(_ size: OutputSize, fps: Int) -> Double { Double(size.width * size.height * fps) * bitsPerPixel }
 }

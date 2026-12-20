@@ -33,6 +33,14 @@ Your photos are never changed. If you export them again from Lightroom, the app 
 | Delete | Remove the selected keyframe |
 | ⌘E | Export |
 
+## Use it from an AI assistant
+
+Claude and other assistants that support MCP can open folders, look for flicker and colour jumps, look at frames, change settings and export. You see every change in the app, and ⌘Z undoes it.
+
+Open **Timelapse Studio → Settings** and copy the command for Claude Code, or the configuration for the Claude desktop app. The app opens by itself when the assistant needs it. If you move the app, connect it again.
+
+Assistants can't change your photos, delete projects or replace an existing video. Only programs running under your own account on this Mac can connect, and you can turn it off in Settings.
+
 ## Speed
 
 Measured on an M5 Pro with generated photos, with `timelapse-bench`:
@@ -48,4 +56,4 @@ Reading the photos is the slow part, so larger files take longer. High-quality L
 
 ## Development
 
-`scripts/test.sh` runs the tests. `Sources/TimelapseCore` holds scanning, the correction maths, rendering and export; `Sources/TimelapseStudio` is the app. The design is in `docs/superpowers/specs`.
+`scripts/test.sh` runs the tests. `Sources/TimelapseCore` holds scanning, the correction maths, rendering and export; `Sources/TimelapseStudio` is the app. `Sources/timelapse-mcp` is the helper that assistants start; it passes tool calls to the app over a Unix socket, using the protocol and tool list in `Sources/TimelapseControl`. The design is in `docs/superpowers/specs`.

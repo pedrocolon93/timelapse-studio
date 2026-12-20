@@ -72,14 +72,30 @@ public final class Analyzer: @unchecked Sendable {
 
     private func measure(_ frame: SourceFrame) -> Double? {
         guard let image = ImageLoader.thumbnail(frame.url, longEdge: Analyzer.proxyLongEdge) else { return nil }
+        let c = average(image), y = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+        guard y.isFinite, write(image, to: proxyURL(for: frame)) else { return nil }
+        return max(0, y)
+    }
+
+    /// Mean linear red, green and blue.
+    private func average(_ image: CGImage) -> SIMD3<Double> {
         let ci = CIImage(cgImage: image)
         let average = ci.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: ci.extent)])
         var px = [Float](repeating: 0, count: 4)
         context.render(average, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBAf,
                        colorSpace: CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!)
-        let y = 0.2126 * Double(px[0]) + 0.7152 * Double(px[1]) + 0.0722 * Double(px[2])
-        guard y.isFinite, write(image, to: proxyURL(for: frame)) else { return nil }
-        return max(0, y)
+        return SIMD3(Double(px[0]), Double(px[1]), Double(px[2]))
+    }
+
+    /// Mean colour of each photo, read from the playback copies. Blocks until done; photos not analyzed yet are nil.
+    public func averageColours(_ frames: [SourceFrame]) -> [SIMD3<Double>?] {
+        var out = [SIMD3<Double>?](repeating: nil, count: frames.count)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: frames.count) { i in
+            let c = autoreleasepool { ImageLoader.decoded(proxyURL(for: frames[i])).map(average) }
+            lock.withLock { out[i] = c }
+        }
+        return out
     }
 
     private func write(_ image: CGImage, to url: URL) -> Bool {

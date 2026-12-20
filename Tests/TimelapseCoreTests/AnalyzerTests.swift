@@ -81,3 +81,17 @@ import Testing
         #expect(store.all().isEmpty)
     }
 }
+
+@Suite struct ColourJumpTests {
+    @Test func seesAColourShiftThatKeepsItsBrightness() {
+        let dir = TempFolder(), cache = TempFolder()
+        let frames = (0..<12).map { i -> SourceFrame in
+            let warm = i >= 6
+            let url = Fixture.write(Fixture.image { _, _ in warm ? (0.35, 0.28, 0.2) : (0.3, 0.3, 0.3) }, String(format: "%02d.jpg", i), in: dir)
+            return SourceFrame(url: url, captureDate: nil, width: 96, height: 64, fileSize: 1, modified: .now)
+        }
+        let analyzer = Analyzer(cacheDirectory: cache.url)
+        _ = analyzer.analyze(frames)
+        #expect(SequenceCheck.colourJumps(analyzer.averageColours(frames)).map(\.index) == [6])
+    }
+}

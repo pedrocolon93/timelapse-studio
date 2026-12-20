@@ -17,17 +17,23 @@ public struct Project: Codable, Identifiable, Equatable, Sendable {
     public init(folder: URL) {
         self.folder = folder
         name = folder.lastPathComponent
+        #if os(macOS)
         bookmark = try? folder.bookmarkData()
+        #endif
     }
 
     /// Where the folder is now, or nil if it is gone.
     public func resolvedFolder() -> URL? {
         var isDirectory: ObjCBool = false
         if FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue { return folder }
+        #if os(macOS)
         var stale = false
         guard let bookmark, let url = try? URL(resolvingBookmarkData: bookmark, options: .withoutUI, bookmarkDataIsStale: &stale),
               FileManager.default.fileExists(atPath: url.path) else { return nil }
         return url
+        #else
+        return nil
+        #endif
     }
 }
 

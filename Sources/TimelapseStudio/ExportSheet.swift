@@ -3,6 +3,23 @@ import Observation
 import SwiftUI
 import TimelapseCore
 
+/// Where videos go, for the export sheet and for assistants.
+enum ExportDestination {
+    static let folderKey = "exportFolder"
+    static func folder(_ path: String = UserDefaults.standard.string(forKey: folderKey) ?? "") -> URL {
+        path.isEmpty ? URL.moviesDirectory.appending(path: "Timelapse Studio") : URL(filePath: path)
+    }
+    static func clean(_ name: String) -> String {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).replacing("/", with: "-").replacing(":", with: "-")
+        return n.hasPrefix(".") ? String(n.drop { $0 == "." }) : n
+    }
+    static func url(_ name: String, in folder: URL, _ codec: Codec) -> URL { folder.appending(path: name + "." + codec.fileExtension) }
+    /// `base`, or `base 2` and so on if that is taken.
+    static func freshName(_ base: String, in folder: URL, _ codec: Codec) -> String {
+        ([base] + (2...999).map { "\(base) \($0)" }).first { !FileManager.default.fileExists(atPath: url($0, in: folder, codec).path) } ?? base
+    }
+}
+
 @MainActor @Observable final class ExportJob {
     enum State {
         case ready
@@ -11,6 +28,8 @@ import TimelapseCore
         case failed(String)
     }
     private(set) var state = State.ready
+    /// How the last export ended. Stays after the sheet is closed.
+    @ObservationIgnored private(set) var last: State?
     @ObservationIgnored private var exporter: Exporter?
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -22,6 +41,7 @@ import TimelapseCore
         let exporter = Exporter(timeline: timeline, destination: url, renderer: renderer)
         self.exporter = exporter
         state = .running(ExportProgress(completed: 0, total: total, fps: 0, remaining: 0))
+        last = nil
         task = Task {
             let result: Result<Void, Error> = await withCheckedContinuation { c in
                 // Its own thread, because the export blocks until it is finished.
@@ -40,6 +60,7 @@ import TimelapseCore
             case .failure(TimelapseError.cancelled): state = .ready
             case .failure(let error): state = .failed(error.localizedDescription)
             }
+            if case .ready = state {} else { last = state }
             self.exporter = nil
         }
     }
@@ -52,17 +73,14 @@ import TimelapseCore
 struct ExportSheet: View {
     @Bindable var model: AppModel
     let job: ExportJob
-    @AppStorage("exportFolder") private var folderPath = ""
+    @AppStorage(ExportDestination.folderKey) private var folderPath = ""
     @State private var name = ""
     @State private var confirmReplace = false
     @State private var freeSpace: Int?
 
-    private var folder: URL { folderPath.isEmpty ? URL.moviesDirectory.appending(path: "Timelapse Studio") : URL(filePath: folderPath) }
-    private var cleanName: String {
-        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).replacing("/", with: "-").replacing(":", with: "-")
-        return n.hasPrefix(".") ? String(n.drop { $0 == "." }) : n
-    }
-    private var destination: URL { folder.appending(path: cleanName + "." + model.settings.codec.fileExtension) }
+    private var folder: URL { ExportDestination.folder(folderPath) }
+    private var cleanName: String { ExportDestination.clean(name) }
+    private var destination: URL { ExportDestination.url(cleanName, in: folder, model.settings.codec) }
     private var frames: Int { model.timeline.range.count }
     private var estimate: Int { Exporter.estimatedBytes(settings: model.settings, frameCount: frames) }
 
@@ -86,11 +104,7 @@ struct ExportSheet: View {
         }
     }
 
-    private func freshName() -> String {
-        let base = model.project?.name ?? "Timelapse"
-        func taken(_ n: String) -> Bool { FileManager.default.fileExists(atPath: folder.appending(path: n + "." + model.settings.codec.fileExtension).path) }
-        return ([base] + (2...999).map { "\(base) \($0)" }).first { !taken($0) } ?? base
-    }
+    private func freshName() -> String { ExportDestination.freshName(model.project?.name ?? "Timelapse", in: folder, model.settings.codec) }
 
     private func checkSpace() {
         var at = folder

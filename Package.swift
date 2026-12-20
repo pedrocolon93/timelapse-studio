@@ -1,15 +1,29 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+// TimelapseKit is plain Swift and builds anywhere Swift runs, Linux included.
+// Everything else uses Apple frameworks (Core Image, AVFoundation, SwiftUI) and builds on macOS only.
+var targets: [Target] = [
+    .target(name: "TimelapseKit"),
+    .testTarget(name: "TimelapseKitTests", dependencies: ["TimelapseKit"]),
+]
+
+#if os(macOS)
+targets += [
+    .target(name: "TimelapseCore", dependencies: ["TimelapseKit"]),
+    .target(name: "TimelapseControl"),
+    .executableTarget(name: "TimelapseStudio", dependencies: ["TimelapseCore", "TimelapseControl"]),
+    .executableTarget(name: "timelapse-mcp", dependencies: ["TimelapseControl"]),
+    .executableTarget(name: "timelapse-bench", dependencies: ["TimelapseCore"]),
+    .testTarget(name: "TimelapseCoreTests", dependencies: ["TimelapseCore"]),
+    .testTarget(name: "TimelapseControlTests", dependencies: ["TimelapseControl"]),
+    .testTarget(name: "TimelapseStudioTests", dependencies: ["TimelapseStudio", "TimelapseCore", "TimelapseControl"]),
+]
+#endif
+
 let package = Package(
     name: "TimelapseStudio",
     platforms: [.macOS(.v15)],
-    targets: [
-        .target(name: "TimelapseCore"),
-        .executableTarget(name: "TimelapseStudio", dependencies: ["TimelapseCore"]),
-        .executableTarget(name: "timelapse-bench", dependencies: ["TimelapseCore"]),
-        .testTarget(name: "TimelapseCoreTests", dependencies: ["TimelapseCore"]),
-        .testTarget(name: "TimelapseStudioTests", dependencies: ["TimelapseStudio", "TimelapseCore"]),
-    ],
+    targets: targets,
     swiftLanguageModes: [.v5]
 )

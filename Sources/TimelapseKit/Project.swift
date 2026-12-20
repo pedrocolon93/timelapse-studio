@@ -1,13 +1,26 @@
 import Foundation
 
+/// How brightness is evened out between frames.
 public struct DeflickerSettings: Codable, Equatable, Sendable {
     public var enabled = true
-    /// 0 leaves the flicker, 1 follows the smoothed curve exactly.
+    public var method = DeflickerMethod.trendLine
+    /// 0 leaves the flicker, 1 follows the smooth curve exactly.
     public var strength = 0.8
-    /// How many frames are averaged to find the smooth curve.
+    /// How many frames the smooth curve looks across.
     public var window = 25
-    public init(enabled: Bool = true, strength: Double = 0.8, window: Int = 25) {
-        self.enabled = enabled; self.strength = strength; self.window = window
+
+    public init(enabled: Bool = true, method: DeflickerMethod = .trendLine, strength: Double = 0.8, window: Int = 25) {
+        self.enabled = enabled; self.method = method; self.strength = strength; self.window = window
+    }
+
+    /// Missing or unknown values keep their defaults, so projects from older versions still open.
+    public init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = (try? c.decodeIfPresent(Bool.self, forKey: .enabled)) ?? enabled
+        method = (try? c.decodeIfPresent(DeflickerMethod.self, forKey: .method)) ?? method
+        strength = (try? c.decodeIfPresent(Double.self, forKey: .strength)) ?? strength
+        window = (try? c.decodeIfPresent(Int.self, forKey: .window)) ?? window
     }
 }
 

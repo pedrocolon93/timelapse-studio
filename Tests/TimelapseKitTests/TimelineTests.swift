@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import TimelapseCore
+@testable import TimelapseKit
 
 func fakeFrames(_ n: Int, _ w: Int = 6000, _ h: Int = 4000) -> [SourceFrame] {
     (0..<n).map { SourceFrame(url: URL(filePath: "/x/\($0).jpg"), captureDate: nil, width: w, height: h, fileSize: 1, modified: .distantPast) }
@@ -43,6 +43,40 @@ func spread(_ v: [Double]) -> Double { let m = v.reduce(0, +) / Double(v.count);
         let c = Deflicker.corrections(luminance: lum, settings: full)
         let after = zip(lum, c).map { log2($0) + $1 }
         #expect(zip(after.dropFirst(), after).map { abs($0 - $1) }.max()! < 0.1)
+    }
+
+    @Test(arguments: DeflickerMethod.allCases) func everyMethodRemovesRandomFlicker(method: DeflickerMethod) {
+        var rng = SystemRandomNumberGenerator()
+        let noise = (0..<300).map { _ in Double.random(in: -0.2...0.2, using: &rng) }
+        var s = full; s.method = method
+        let c = Deflicker.corrections(luminance: noise.map { exp2(-3 + $0) }, settings: s)
+        let left = zip(noise, c).map { $0 + $1 }
+        func jumps(_ v: [Double]) -> Double { spread(zip(v.dropFirst(), v).map { $0 - $1 }) }
+        #expect(jumps(left) < jumps(noise) * 0.3)
+    }
+
+    @Test(arguments: DeflickerMethod.allCases) func everyMethodHandlesHarmlessInputs(method: DeflickerMethod) {
+        var s = full; s.method = method
+        for lum in [[], [0.2], [0.2, 0.3], [0.2, 0, 0.1, .nan, 0.2, .infinity]] {
+            let c = Deflicker.corrections(luminance: lum, settings: s)
+            #expect(c.count == lum.count && c.allSatisfy { $0.isFinite && abs($0) <= 4 })
+        }
+    }
+
+    @Test func medianIgnoresALoneFlash() {
+        var lum = [Double](repeating: 0.1, count: 100)
+        lum[50] = 0.4
+        var s = full; s.method = .median
+        let c = Deflicker.corrections(luminance: lum, settings: s)
+        #expect(abs(c[50] + 2) < 1e-9)
+        #expect(c.enumerated().allSatisfy { $0.offset == 50 || abs($0.element) < 1e-9 })
+    }
+
+    @Test func olderProjectsKeepTheirDeflickerSettings() throws {
+        let old = try JSONDecoder().decode(DeflickerSettings.self, from: Data(#"{"enabled":true,"strength":1,"window":31}"#.utf8))
+        #expect(old == DeflickerSettings(enabled: true, method: .trendLine, strength: 1, window: 31))
+        let unknown = try JSONDecoder().decode(DeflickerSettings.self, from: Data(#"{"method":"future","strength":0.5}"#.utf8))
+        #expect(unknown.method == .trendLine && unknown.strength == 0.5)
     }
 
     @Test func harmlessInputs() {
