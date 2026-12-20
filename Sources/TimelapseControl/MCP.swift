@@ -5,9 +5,8 @@ public enum MCP {
     public static let versions = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
     static let instructions = """
-    Timelapse Studio turns a folder of photos exported from Lightroom into a timelapse video. Edits show live in the app and can be undone there. \
-    Typical order: open_folder, get_status (wait for brightness measuring), check_sequence, get_frame, update_settings, export_video, get_status. \
-    Frames are counted from 1, as in the app. The photos themselves are never changed.
+    Timelapse Studio turns a folder of Lightroom-exported photos into a timelapse video; edits show live in the app, can be undone there, and never change the photos. \
+    Frames count from 1, and a typical order is open_folder, get_status (to wait for measuring), check_sequence, get_frame, update_settings, export_video, get_status.
     """
 
     /// The reply to one message, or nil if it needs none. `call` gets a tool's name and checked arguments, and returns an MCP tool result.

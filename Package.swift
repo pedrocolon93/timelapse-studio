@@ -11,7 +11,7 @@ var targets: [Target] = [
 #if os(macOS)
 targets += [
     .target(name: "TimelapseCore", dependencies: ["TimelapseKit"]),
-    .target(name: "TimelapseControl"),
+    .target(name: "TimelapseControl", dependencies: ["TimelapseKit"]),
     .executableTarget(name: "TimelapseStudio", dependencies: ["TimelapseCore", "TimelapseControl"]),
     .executableTarget(name: "timelapse-mcp", dependencies: ["TimelapseControl"]),
     .executableTarget(name: "timelapse-bench", dependencies: ["TimelapseCore"]),

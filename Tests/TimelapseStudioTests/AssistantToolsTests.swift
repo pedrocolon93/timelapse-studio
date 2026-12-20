@@ -62,6 +62,15 @@ private struct Wire {
         #expect(failed(await t.call("undo")))
     }
 
+    @Test func deflickerMethodIsSetAndReported() async throws {
+        let m = try await base.opened(), (t, _) = tools(m)
+        #expect(at(await t.call("get_status"), "settings", "deflicker", "method") as? String == DeflickerMethod.trendLine.rawValue)
+        let r = await t.call("update_settings", ["deflicker": ["method": "median"]])
+        #expect(!failed(r) && m.settings.deflicker.method == .median && at(r, "settings", "deflicker", "method") as? String == "median")
+        _ = await t.call("undo")
+        #expect(m.settings.deflicker.method == .trendLine && !m.canUndo)
+    }
+
     @Test func aBadChangeChangesNothing() async throws {
         let m = try await base.opened(), (t, _) = tools(m), before = m.settings
         #expect(failed(await t.call("update_settings", ["fps": 60, "first_frame": 8, "last_frame": 3])))
@@ -133,5 +142,12 @@ private struct Wire {
     @Test func schemaNamesMatchTheApp() {
         let p = Tool.all.first { $0.name == "update_settings" }!
         #expect(p.options("size") == OutputSize.all.map(\.name) && Set(p.options("codec")) == Set(Codec.allCases.map(\.rawValue)))
+        let listed = MCP.respond(to: Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)) { _, _ in [:] }
+        let tools = ((listed.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any])?["result"] as? [String: Any])?["tools"] as? [[String: Any]]
+        let update = tools?.first { $0["name"] as? String == "update_settings" }
+        let method = [("inputSchema", "properties"), ("deflicker", "properties"), ("method", "enum")].reduce(update as Any?) { node, step in
+            ((node as? [String: Any])?[step.0] as? [String: Any])?[step.1]
+        }
+        #expect(method as? [String] == DeflickerMethod.allCases.map(\.rawValue))
     }
 }

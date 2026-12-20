@@ -75,7 +75,7 @@ import TimelapseCore
         out["measuring_brightness"] = model.analysis.map { ["done": $0.done, "total": $0.total] } ?? "done"
         func crop(_ c: CropRect) -> [String: Any] { ["x": round(c.x), "y": round(c.y), "width": round(c.width)] }
         out["settings"] = [
-            "deflicker": ["enabled": s.deflicker.enabled, "strength": round(s.deflicker.strength), "window": s.deflicker.window],
+            "deflicker": ["enabled": s.deflicker.enabled, "method": s.deflicker.method.rawValue, "strength": round(s.deflicker.strength), "window": s.deflicker.window],
             "pan": ["enabled": s.pan.enabled, "start": crop(s.pan.start), "end": crop(s.pan.end), "easing": s.pan.easing.rawValue],
             "size": s.output.name, "codec": s.codec.rawValue, "fps": s.fps,
             "first_frame": t.range.lowerBound + 1, "last_frame": t.range.upperBound, "left_out": listed(s.excluded.sorted()),
@@ -229,6 +229,7 @@ import TimelapseCore
         var new = model.settings
         if let d = a["deflicker"] as? [String: Any] {
             if let v = d["enabled"] as? Bool { new.deflicker.enabled = v }
+            if let v = (d["method"] as? String).flatMap(DeflickerMethod.init) { new.deflicker.method = v }
             if let v = d["strength"] as? Double { new.deflicker.strength = v }
             if let v = d["window"] as? Int { new.deflicker.window = v | 1 }
         }
