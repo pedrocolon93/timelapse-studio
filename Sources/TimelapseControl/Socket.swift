@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 
+/// Why the helper couldn't reach the app, or the app couldn't start listening.
 public enum ControlError: LocalizedError {
     case notRunning, alreadyRunning, failed(String)
     public var errorDescription: String? {
@@ -18,6 +19,7 @@ public enum ControlError: LocalizedError {
 public enum ControlSocket {
     public static let defaultPath = URL.applicationSupportDirectory.appending(path: "Timelapse Studio/control.sock").path
 
+    /// Makes a socket and calls `use` (connect or bind) with the address. Returns the descriptor.
     static func open(_ path: String, _ use: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Int32) throws -> Int32 {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
@@ -49,6 +51,7 @@ public enum ControlSocket {
         return nil
     }
 
+    /// Writes `data` and a newline. False if the other side went away.
     static func writeLine(_ data: Data, to fd: Int32) -> Bool {
         (data + [10]).withUnsafeBytes { bytes in
             var sent = 0
@@ -63,6 +66,7 @@ public enum ControlSocket {
     }
 }
 
+/// The helper's side: sends one request to the app.
 public enum ControlClient {
     /// Blocks until the app replies.
     public static func send(_ message: Data, to path: String = ControlSocket.defaultPath) throws -> Data {
@@ -75,12 +79,14 @@ public enum ControlClient {
     }
 }
 
+/// The app's side: accepts connections from the same user and passes each request to `handle`.
 public final class ControlServer: @unchecked Sendable {
     private let fd: Int32
     private let path: String
     private let lock = NSLock()
     private var stopped = false
 
+    /// Starts listening. Throws `alreadyRunning` if another copy of the app answers on `path`.
     public init(path: String = ControlSocket.defaultPath, handle: @escaping @Sendable (Data) async -> Data) throws {
         self.path = path
         if let other = try? ControlSocket.open(path, { connect($0, $1, $2) }) { close(other); throw ControlError.alreadyRunning }
@@ -105,6 +111,7 @@ public final class ControlServer: @unchecked Sendable {
         }
     }
 
+    /// Reads one request, answers it, and closes the connection. Other users' connections are dropped.
     private static func serve(_ fd: Int32, _ handle: @escaping @Sendable (Data) async -> Data) {
         var on: Int32 = 1, user = uid_t.max, group = gid_t.max
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
@@ -116,6 +123,7 @@ public final class ControlServer: @unchecked Sendable {
         }
     }
 
+    /// Stops accepting connections. Safe to call more than once.
     public func stop(removingFile: Bool = true) {
         guard lock.withLock({ defer { stopped = true }; return !stopped }) else { return }
         if removingFile { unlink(path) }

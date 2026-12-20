@@ -4,6 +4,7 @@ import TimelapseCore
 
 /// Decoded playback copies, kept in memory around the playhead.
 final class ProxyCache: @unchecked Sendable {
+    /// Boxes a CGImage, since NSCache only holds objects.
     private final class Entry { let image: CGImage; init(_ i: CGImage) { image = i } }
     private let cache = NSCache<NSString, Entry>()
     private let queue = OperationQueue()
@@ -18,11 +19,8 @@ final class ProxyCache: @unchecked Sendable {
         queue.qualityOfService = .userInitiated
     }
 
+    /// The playback copy if it is already in memory.
     func cached(_ frame: SourceFrame) -> CGImage? { cache.object(forKey: frame.cacheKey as NSString)?.image }
-
-    func image(for frame: SourceFrame) async -> CGImage? {
-        await withCheckedContinuation { c in load(frame) { c.resume(returning: $0) } }
-    }
 
     /// `done` is called on a background thread.
     func load(_ frame: SourceFrame, urgent: Bool = true, done: ((CGImage?) -> Void)? = nil) {
@@ -48,6 +46,7 @@ final class ProxyCache: @unchecked Sendable {
 
     /// Small pictures for the filmstrip and project list.
     private let thumbs = NSCache<NSString, NSImage>()
+    /// A small picture of `url`, or of `fallback` if that can't be read, cached under `key`.
     func thumbnail(key: String, url: URL, fallback: URL?) async -> NSImage? {
         if let hit = thumbs.object(forKey: key as NSString) { return hit }
         return await withCheckedContinuation { c in
@@ -59,6 +58,7 @@ final class ProxyCache: @unchecked Sendable {
             }
         }
     }
+    /// A small picture of a frame, from its proxy if there is one.
     func thumbnail(for frame: SourceFrame) async -> NSImage? {
         await thumbnail(key: frame.cacheKey, url: analyzer.proxyURL(for: frame), fallback: frame.url)
     }

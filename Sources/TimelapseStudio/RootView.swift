@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The main window: sidebar, then either the start screen or the editor with its inspector.
 struct RootView: View {
     @Bindable var model: AppModel
     let job: ExportJob

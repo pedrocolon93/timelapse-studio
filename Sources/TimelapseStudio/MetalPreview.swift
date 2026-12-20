@@ -15,6 +15,7 @@ struct MetalPreview: NSViewRepresentable {
         view.needsDisplay = true
     }
 
+    /// Redraws only when asked, rather than every display refresh.
     final class Surface: MTKView {
         var content: (image: CIImage?, parameters: FrameParameters) = (nil, FrameParameters())
         private let renderer: FrameRenderer

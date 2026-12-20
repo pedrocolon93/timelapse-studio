@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The zoomable timeline: time ruler, filmstrip, brightness graph and keyframes, with trim handles.
 struct TimelineView: View {
     @Bindable var model: AppModel
     @State private var zoom = 1.0
@@ -36,6 +37,7 @@ struct TimelineView: View {
         }.background(Color.lane)
     }
 
+    /// Scrolls to keep the playhead visible when zoomed in.
     private func follow(_ view: Double, _ width: Double) {
         let at = x(model.playhead, width)
         if zoom > 1, at < offset || at > offset + view { scroll.scrollTo(x: max(0, min(width - view, at - view * 0.1))) }
@@ -75,7 +77,9 @@ struct TimelineView: View {
     // MARK: Lanes
 
     private var count: Int { model.timeline.frames.count }
+    /// The centre of frame `i`, in points across the lanes.
     private func x(_ i: Int, _ width: Double) -> Double { (Double(i) + 0.5) / Double(max(1, count)) * width }
+    /// The frame under `x`.
     private func index(_ x: Double, _ width: Double) -> Int { max(0, min(count - 1, Int(x / width * Double(count)))) }
 
     private func lanes(_ width: Double, height: Double) -> some View {
@@ -97,8 +101,10 @@ struct TimelineView: View {
 
     // MARK: Mouse
 
+    /// What a mouse drag is moving.
     private enum Grab { case playhead, keyframe(UUID), trimStart, trimEnd }
 
+    /// Decides what a press grabs: a keyframe, a trim handle, or the playhead. Double-click in the keyframe lane adds one.
     private func press(_ m: MouseSurface.Press, _ width: Double) {
         let p = m.location, i = index(p.x, width), range = model.timeline.range
         if p.y >= Self.height - Self.keys {
@@ -152,6 +158,7 @@ struct TimelineView: View {
             .accessibilityAction { model.selectedKeyframe = key.id; model.seek(i) }
     }
 
+    /// Darkens frames outside the trimmed range and draws its handles.
     @ViewBuilder private func trim(_ width: Double) -> some View {
         let r = model.timeline.range, n = Double(max(1, count))
         let a = Double(r.lowerBound) / n * width, b = Double(r.upperBound) / n * width
@@ -173,6 +180,7 @@ struct TimelineView: View {
 
 /// Reports presses the instant they happen. SwiftUI gestures inside a scroll view drop plain clicks.
 private struct MouseSurface: NSViewRepresentable {
+    /// Where a press happened, and whether it was a double-click.
     struct Press { var location: CGPoint, clicks: Int }
     var pressed: (Press) -> Void
     var moved: (CGPoint) -> Void
@@ -181,6 +189,7 @@ private struct MouseSurface: NSViewRepresentable {
     func makeNSView(context: Context) -> Surface { Surface() }
     func updateNSView(_ view: Surface, context: Context) { view.actions = self }
 
+    /// The AppKit view that receives the mouse events.
     final class Surface: NSView {
         var actions: MouseSurface?
         override var isFlipped: Bool { true }
@@ -196,6 +205,7 @@ private struct MouseSurface: NSViewRepresentable {
     }
 }
 
+/// Video time marks, at a spacing that stays readable.
 private struct Ruler: View {
     let count: Int, fps: Int, first: Int
     var body: some View {
@@ -213,6 +223,7 @@ private struct Ruler: View {
     }
 }
 
+/// Thumbnails spread evenly across the sequence.
 private struct Filmstrip: View {
     let model: AppModel
     let width: Double, height: Double
@@ -262,6 +273,7 @@ private struct Brightness: View {
     }
 }
 
+/// The exposure ramp from the keyframes, as a line.
 private struct RampLine: View {
     let timeline: Timeline
     var body: some View {

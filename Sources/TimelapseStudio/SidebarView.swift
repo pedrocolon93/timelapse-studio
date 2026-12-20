@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// Lists projects and, for the open one, problems found in its folder.
 struct SidebarView: View {
     @Bindable var model: AppModel
     @State private var removing: Project?
@@ -39,6 +40,7 @@ struct SidebarView: View {
         }
     }
 
+    /// Whether there is anything to list under Sequence checks.
     private var hasChecks: Bool {
         let s = model.scan
         return !(s.gaps.isEmpty && s.duplicates.isEmpty && s.unreadable.isEmpty && s.mismatched.isEmpty && model.settings.excluded.isEmpty)
@@ -77,6 +79,8 @@ struct SidebarView: View {
         }.buttonStyle(.plain).help(help)
     }
 
+    /// "frame N" for a photo in the sequence, or its file name if it isn't.
     private func number(_ name: String) -> String { model.timeline.index(of: name).map { "frame \(($0 + 1).grouped)" } ?? name }
+    /// Moves the playhead to a photo, if it is in the sequence.
     private func jump(_ name: String) { if let i = model.timeline.index(of: name) { model.seek(i) } }
 }

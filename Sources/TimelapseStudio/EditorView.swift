@@ -1,6 +1,7 @@
 import SwiftUI
 import TimelapseCore
 
+/// The editor: preview, playback bar and timeline.
 struct EditorView: View {
     @Bindable var model: AppModel
 
@@ -15,6 +16,7 @@ struct EditorView: View {
     }
 }
 
+/// The preview of the current frame, with the pan frames over the full photo.
 private struct Viewer: View {
     @Bindable var model: AppModel
 
@@ -38,6 +40,7 @@ private struct Viewer: View {
         }
     }
 
+    /// The current frame's grading, without corrections for Before, and uncropped for the full photo.
     private var parameters: FrameParameters {
         let i = model.picture?.index ?? model.playhead
         var p = model.timeline.parameters(at: i)
@@ -47,6 +50,7 @@ private struct Viewer: View {
     }
 }
 
+/// Transport buttons, frame counter, frame rate and view options.
 struct PlaybackBar: View {
     @Bindable var model: AppModel
 
@@ -78,6 +82,7 @@ struct PlaybackBar: View {
         .padding(.horizontal, 14).frame(height: 48)
     }
 
+    /// Minutes, seconds and frames into the video.
     private var timecode: String {
         let fps = model.settings.fps, i = max(0, model.playhead - model.timeline.range.lowerBound)
         return String(format: "%02d:%02d:%02d", i / fps / 60, i / fps % 60, i % fps)
@@ -88,6 +93,7 @@ struct PlaybackBar: View {
             .buttonStyle(.plain).accessibilityLabel(label).help(label)
     }
 
+    /// A small coloured dot before a label.
     private struct Dot: LabelStyle {
         let color: Color
         func makeBody(configuration: Configuration) -> some View {

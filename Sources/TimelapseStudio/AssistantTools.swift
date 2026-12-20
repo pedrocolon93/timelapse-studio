@@ -6,6 +6,7 @@ import TimelapseCore
 /// Carries out tool calls from assistants, through the same model the buttons use.
 /// Arguments were already checked against the tool's schema by the helper.
 @MainActor final class AssistantTools {
+    /// An error whose text is shown to the assistant as is.
     struct Problem: LocalizedError { var errorDescription: String?; init(_ s: String) { errorDescription = s } }
 
     private let model: AppModel
@@ -14,6 +15,7 @@ import TimelapseCore
 
     init(model: AppModel, job: ExportJob, defaults: UserDefaults = .standard) { self.model = model; self.job = job; self.defaults = defaults }
 
+    /// Answers one request from the control socket: `{"tool": ..., "arguments": ...}` in, an MCP tool result out.
     nonisolated func reply(to request: Data) async -> Data {
         // Keeps macOS from slowing the app down while it works in the background.
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Answering an assistant")
@@ -26,6 +28,7 @@ import TimelapseCore
         return MCP.encode(await call(r["tool"] as? String ?? "", r["arguments"] as? [String: Any] ?? [:]))
     }
 
+    /// Runs one tool and returns its MCP result. Errors become results with `isError` set.
     func call(_ tool: String, _ a: [String: Any] = [:]) async -> [String: Any] {
         if tool == "ping" { return MCP.text("ok") }
         guard defaults.object(forKey: AssistantSettings.key) as? Bool ?? true else {
@@ -67,6 +70,7 @@ import TimelapseCore
         ["id": p.id.uuidString, "name": p.name, "folder": p.folder.path, "frames": p.frameCount, "open": p.id == model.project?.id]
     }
 
+    /// Everything get_status reports, also returned after each edit.
     private func status() -> [String: Any] {
         var out: [String: Any] = ["export": exportStatus()]
         guard let p = model.project else { out["project"] = NSNull(); return out }
@@ -93,12 +97,14 @@ import TimelapseCore
         return out
     }
 
+    /// Gaps, duplicates, odd sizes and unreadable photos from the last scan.
     private func folderProblems() -> [String: Any] {
         let s = model.scan
         return ["missing_shots": listed(s.gaps.map { ["after": $0.afterFrame, "missing": $0.missing] as [String: Any] }),
                 "duplicates": listed(s.duplicates), "different_size": listed(s.mismatched), "unreadable": listed(s.unreadable)]
     }
 
+    /// The running export, or how the last one ended.
     private func exportStatus() -> [String: Any] {
         func describe(_ s: ExportJob.State?) -> [String: Any] {
             switch s {
@@ -127,6 +133,7 @@ import TimelapseCore
         return Problem(model.message ?? "Something else was opened in the app at the same time.")
     }
 
+    /// open_folder: opens or creates the folder's project without asking the user.
     private func openFolder(_ a: [String: Any]) async throws -> [String: Any] {
         try needIdle()
         let path = (a["path"] as? String ?? "") as NSString, url = URL(filePath: path.expandingTildeInPath)
@@ -146,6 +153,7 @@ import TimelapseCore
         return json(status())
     }
 
+    /// open_project: finds a project by id, or by name if that is unique.
     private func openProject(_ wanted: String) async throws -> [String: Any] {
         try needIdle()
         var found = model.projects.filter { $0.id.uuidString.caseInsensitiveCompare(wanted) == .orderedSame }
@@ -173,6 +181,7 @@ import TimelapseCore
         try needProject()
     }
 
+    /// check_sequence: brightness and colour jumps, summarised by frame range.
     private func check() async throws -> [String: Any] {
         try await measured()
         let t = model.timeline, analyzer = model.analyzer, n = t.frames.count
@@ -192,6 +201,7 @@ import TimelapseCore
                 "note": "Sizes are EV steps beyond the surrounding trend, at the first frame after each jump. Only steps over \(SequenceCheck.visibleBrightness) EV (brightness) or \(SequenceCheck.visibleColour) EV (colour) are counted. Corrections don’t change colour jumps."]
     }
 
+    /// A frame argument (number from 1, or file name) as a timeline index.
     private func index(_ value: Any?) throws -> Int {
         let t = model.timeline
         if let name = value as? String {
@@ -202,6 +212,7 @@ import TimelapseCore
         return n - 1
     }
 
+    /// get_frame: renders one frame as a JPEG.
     private func picture(_ a: [String: Any]) async throws -> [String: Any] {
         try needProject()
         let i = try index(a["frame"]), original = a["original"] as? Bool ?? false
@@ -223,6 +234,7 @@ import TimelapseCore
 
     // MARK: Editing
 
+    /// update_settings: checks everything first, then applies it as one undo step.
     private func update(_ a: [String: Any]) throws {
         try needProject()
         guard !a.isEmpty else { throw Problem("Nothing to change was given.") }
@@ -262,6 +274,7 @@ import TimelapseCore
         model.edit { $0 = new }
     }
 
+    /// set_keyframe: changes the keyframe at a frame, or adds one that starts from the current look.
     private func setKeyframe(_ a: [String: Any]) throws {
         try needProject()
         let i = try index(a["frame"]), t = model.timeline, name = t.frames[i].name, now = t.parameters(at: i)
@@ -276,6 +289,7 @@ import TimelapseCore
         }
     }
 
+    /// remove_keyframe: fails if there is no keyframe at that frame.
     private func removeKeyframe(_ a: [String: Any]) throws {
         try needProject()
         let i = try index(a["frame"]), name = model.timeline.frames[i].name
@@ -285,6 +299,7 @@ import TimelapseCore
 
     // MARK: Export
 
+    /// export_video: starts an export in the background. Refuses to overwrite an existing file.
     private func export(_ a: [String: Any]) async throws -> [String: Any] {
         try needProject()
         if job.isRunning { throw Problem("An export is already running.") }

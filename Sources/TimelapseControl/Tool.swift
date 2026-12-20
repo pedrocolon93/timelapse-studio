@@ -31,6 +31,7 @@ public struct Tool {
         "x": number("Left edge, as a fraction of the photo's width.", 0, 1), "y": number("Top edge, as a fraction of the photo's height.", 0, 1),
         "width": number("Width as a fraction of the photo's. Height follows the video's shape.", 0.05, 1)]
 
+    /// Every tool the app offers, in the order assistants see them.
     public static let all: [Tool] = [
         Tool(name: "get_status", title: "Get status",
              description: "Shows the open project, its settings and keyframes, folder problems, and measuring and export progress. Use wait_seconds to wait for running work.",

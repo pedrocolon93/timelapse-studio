@@ -2,6 +2,7 @@ import SwiftUI
 import TimelapseControl
 import TimelapseCore
 
+/// The app: one main window, its menus, and the assistant settings window.
 @main struct TimelapseStudioApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     private var model: AppModel { delegate.model }
@@ -43,6 +44,7 @@ import TimelapseCore
     }
 }
 
+/// Asks the user for a folder of photos and opens it.
 @MainActor func chooseFolder(_ model: AppModel) {
     let panel = NSOpenPanel()
     panel.canChooseDirectories = true
@@ -52,6 +54,7 @@ import TimelapseCore
     if panel.runModal() == .OK, let url = panel.url { Task { await model.openFolder(url) } }
 }
 
+/// Owns the model and export job, handles single-key shortcuts, and runs the assistant control server.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     let job = ExportJob()
@@ -77,6 +80,7 @@ import TimelapseCore
         Task.detached(priority: .background) { [analyzer = model.analyzer] in analyzer.prune() }
     }
 
+    /// Handles a shortcut key without modifiers. False lets the key through, as in text fields.
     private func handle(_ event: NSEvent) -> Bool {
         guard model.project != nil, !model.showExport, NSApp.modalWindow == nil,
               event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
@@ -115,6 +119,7 @@ import TimelapseCore
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    /// Saves, and asks before quitting during an export.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         model.saveNow()
         guard job.isRunning else { server?.stop(); return .terminateNow }

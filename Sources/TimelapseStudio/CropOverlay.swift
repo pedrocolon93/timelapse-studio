@@ -51,6 +51,7 @@ struct CropOverlay: View {
             .accessibilityLabel("Resize \(title)")
     }
 
+    /// Moves or resizes a pan crop by the drag, as one undo step per drag.
     private func drag(_ title: String, _ path: WritableKeyPath<PanSettings, CropRect>, _ change: @escaping (inout CropRect, CGSize) -> Void) -> some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { g in
@@ -63,6 +64,7 @@ struct CropOverlay: View {
             .onEnded { _ in dragged = nil; model.endEdit() }
     }
 
+    /// A band around a rectangle's edge, used as a hit area.
     private struct FrameEdge: Shape {
         let inset: CGFloat
         func path(in r: CGRect) -> Path {
