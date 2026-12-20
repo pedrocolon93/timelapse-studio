@@ -2,6 +2,7 @@ import CoreImage
 import Foundation
 import ImageIO
 
+/// Decodes photos quickly, upright and in their own colour space.
 public enum ImageLoader {
     /// Decodes on the calling thread and returns the photo upright.
     ///

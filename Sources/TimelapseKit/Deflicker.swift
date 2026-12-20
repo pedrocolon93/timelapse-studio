@@ -30,6 +30,7 @@ public enum DeflickerMethod: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Turns measured brightness into an exposure correction for each frame.
 public enum Deflicker {
     /// Darkest level that is still measured. Below this, log2 runs away.
     private static let floor = 1e-5

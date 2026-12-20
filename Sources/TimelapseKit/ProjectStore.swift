@@ -1,5 +1,6 @@
 import Foundation
 
+/// A photo folder and its settings.
 public struct Project: Codable, Identifiable, Equatable, Sendable {
     public var id = UUID()
     public var name: String

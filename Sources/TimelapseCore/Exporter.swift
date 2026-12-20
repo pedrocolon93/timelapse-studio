@@ -3,6 +3,7 @@ import CoreImage
 import Foundation
 import VideoToolbox
 
+/// How far an export has got, and how fast it is going.
 public struct ExportProgress: Sendable {
     public var completed: Int
     public var total: Int

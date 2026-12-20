@@ -24,6 +24,7 @@ public struct DeflickerSettings: Codable, Equatable, Sendable {
     }
 }
 
+/// How exposure blends from one keyframe to the next.
 public enum RampCurve: String, Codable, CaseIterable, Sendable { case linear, ease, smooth }
 
 /// Exposure and white balance pinned to one photo. `curve` shapes the blend to the next keyframe.
@@ -40,8 +41,10 @@ public struct Keyframe: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// How a slow pan speeds up and slows down.
 public enum PanEasing: String, Codable, CaseIterable, Sendable { case linear, easeIn, easeOut, easeInOut }
 
+/// A slow move or zoom from one crop to another across the shot.
 public struct PanSettings: Codable, Equatable, Sendable {
     public var enabled = false
     public var start = CropRect(x: 0, y: 0, width: 1)
@@ -53,6 +56,7 @@ public struct PanSettings: Codable, Equatable, Sendable {
     }
 }
 
+/// Everything the user can change in a project. Saved as JSON.
 public struct ProjectSettings: Codable, Equatable, Sendable {
     public var deflicker = DeflickerSettings()
     public var keyframes: [Keyframe] = []

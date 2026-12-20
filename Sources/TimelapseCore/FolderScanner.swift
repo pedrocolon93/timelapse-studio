@@ -1,11 +1,13 @@
 import Foundation
 import ImageIO
 
+/// Shots missing from the sequence, found from capture times.
 public struct Gap: Codable, Equatable, Sendable {
     public var afterFrame: String
     public var missing: Int
 }
 
+/// What a folder holds, in capture order, and any problems with it.
 public struct ScanResult: Sendable {
     public var frames: [SourceFrame] = []
     public var gaps: [Gap] = []
@@ -19,6 +21,7 @@ public struct ScanResult: Sendable {
     public init() {}
 }
 
+/// Finds the photos in a folder and puts them in capture order.
 public enum FolderScanner {
     public static let extensions: Set<String> = ["jpg", "jpeg", "tif", "tiff", "heic", "heif", "png"]
 

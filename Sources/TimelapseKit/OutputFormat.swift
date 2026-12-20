@@ -1,5 +1,6 @@
 import Foundation
 
+/// A video size offered in the export settings.
 public struct OutputSize: Codable, Hashable, Sendable, Identifiable {
     public var name: String
     public var width: Int
@@ -23,6 +24,7 @@ public struct OutputSize: Codable, Hashable, Sendable, Identifiable {
     ]
 }
 
+/// A video format. Each maps to an Apple encoder on the Mac.
 public enum Codec: String, Codable, CaseIterable, Sendable {
     case proRes422HQ, proRes4444, hevc10, h264
 
