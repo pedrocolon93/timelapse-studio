@@ -19,11 +19,18 @@ targets += [
     .testTarget(name: "TimelapseControlTests", dependencies: ["TimelapseControl"]),
     .testTarget(name: "TimelapseStudioTests", dependencies: ["TimelapseStudio", "TimelapseCore", "TimelapseControl"]),
 ]
+#else
+// The Linux command-line tool. Needs libturbojpeg (libturbojpeg0-dev) to build and ffmpeg to run.
+targets += [
+    .target(name: "TimelapseNative", linkerSettings: [.linkedLibrary("turbojpeg")]),
+    .executableTarget(name: "timelapse", dependencies: ["TimelapseKit", "TimelapseNative"]),
+]
 #endif
 
 let package = Package(
     name: "TimelapseStudio",
     platforms: [.macOS(.v15)],
     targets: targets,
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v5],
+    cxxLanguageStandard: .cxx17
 )

@@ -167,7 +167,9 @@ func spread(_ v: [Double]) -> Double { let m = v.reduce(0, +) / Double(v.count);
                 for i in 0..<9 {
                     let c = t.parameters(at: i).crop
                     #expect(c.minX >= -1e-9 && c.minY >= -1e-9 && c.maxX <= 1 + 1e-9 && c.maxY <= 1 + 1e-9)
-                    #expect(abs(c.width * Double(w) / (c.height * Double(h)) - Double(size.width) / Double(size.height)) < 1e-6)
+                    // Split up so Linux, where CGFloat is not Double, type-checks it quickly.
+                    let shown: Double = Double(c.width) * Double(w) / (Double(c.height) * Double(h))
+                    #expect(abs(shown - size.aspect) < 1e-6)
                 }
             }
         }

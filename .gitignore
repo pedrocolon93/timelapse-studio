@@ -4,3 +4,4 @@ build/
 .swiftpm/
 .superpowers/
 .playwright-mcp/
+out/

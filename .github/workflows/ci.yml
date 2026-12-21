@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install libturbojpeg and ffmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends libturbojpeg0-dev ffmpeg
+      - name: Test TimelapseKit
+        run: swift test
+      - name: Build the command-line tool
+        run: swift build -c release --product timelapse
+      - name: Render a test sequence end to end
+        run: scripts/linux-e2e.sh

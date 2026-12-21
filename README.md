@@ -57,3 +57,5 @@ Reading the photos is the slow part, so larger files take longer. High-quality L
 ## Development
 
 `scripts/test.sh` runs the tests. `Sources/TimelapseCore` holds scanning, the correction maths, rendering and export; `Sources/TimelapseStudio` is the app. `Sources/timelapse-mcp` is the helper that assistants start; it passes tool calls to the app over a Unix socket, using the protocol and tool list in `Sources/TimelapseControl`. The design is in `docs/superpowers/specs`.
+
+On Linux, a command-line tool renders the same timeline from a folder of JPEGs. See `docs/LINUX.md`.
