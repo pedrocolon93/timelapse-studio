@@ -62,9 +62,11 @@ Reading the photos is the slow part, so larger files take longer. High-quality L
 
 - `Sources/TimelapseKit` holds settings, the timeline, deflicker, ramps and pans, in plain Swift. It builds on Linux too.
 - `Sources/TimelapseCore` scans, measures, renders and exports on the Mac.
+- `Sources/timelapse` and `Sources/TimelapseNative` are a command-line exporter for Linux, in Swift and C++.
 - `Sources/TimelapseStudio` is the app. `Sources/TimelapseControl` and `Sources/timelapse-mcp` let assistants control it.
 
 More detail:
 
 - [Architecture](docs/ARCHITECTURE.md): how a frame is made, and how to add a deflicker method or another correction.
 - [Deflicker](docs/DEFLICKER.md): how it works, and results on a real sequence.
+- [Linux](docs/LINUX.md): building and running the command-line exporter.
