@@ -26,6 +26,8 @@ struct Callout: Equatable {
     /// Set when the user skips the start screen's tip, so it doesn't come straight back.
     @ObservationIgnored private var skippedStartTip = false
     @ObservationIgnored private var clearTask: Task<Void, Never>?
+    /// Registered controls on screen now, for the help assistant's readScreen.
+    @ObservationIgnored var visibleTargets: Set<TutorialTarget> = []
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

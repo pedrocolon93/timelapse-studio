@@ -63,6 +63,10 @@ Click Export in the toolbar (⌘E). HEVC 10-bit is small and sharp for sharing, 
 - The video jumps or shakes: check for missing shots, photos of a different size, and brightness jumps. A tripod that moved can't be fixed in the app.
 - Export is greyed out: open a folder first, and make sure the trimmed range has frames.
 
+## Ask Timelapse Studio
+
+Click ? at the right of the toolbar, or press ⌘?, to ask a question. The ? next to each Adjustments section asks about that section. Suggested changes appear as buttons under the answer; nothing changes until you click one, and ⌘Z undoes it.
+
 ## Privacy
 
 Everything runs on your Mac. Ask Timelapse Studio uses Apple's on-device model, so your questions and photos never leave your Mac.

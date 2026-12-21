@@ -38,7 +38,7 @@ Per-frame corrections belong in `FrameParameters`. Work them out in `Timeline.pa
 
 ## Getting started and help
 
-`Sources/TimelapseStudio/Help` holds the checklist and the help panel. Controls register with `.tutorialTarget(_:)`, and `Tutorial.highlight(_:)` rings one and shows a tip beside it. `TutorialProgress` ticks steps off from the app's state. The help panel uses Apple's Foundation Models on macOS 26 or later, with read-only tools built on `AssistantTools` plus `showMe`, which only highlights. Its guide is `docs/HELP.md`, copied into the app by `scripts/make-help-guide.sh`.
+`Sources/TimelapseStudio/Help` holds the checklist and the help panel. Controls register with `.tutorialTarget(_:)`, and `Tutorial.highlight(_:)` rings one and shows a tip beside it. `TutorialProgress` ticks steps off from the app's state. The help panel uses Apple's Foundation Models on macOS 26 or later, with read-only tools built on `AssistantTools` plus `showMe`, which only highlights. Its guide is `docs/HELP.md`, copied into the app by `scripts/make-help-guide.sh`. Common questions (check, fix flicker, where is, start, export, shortcuts) are recognised by `HelpRouter` and worked out in code by `HelpRoutes`; the model only words the facts. Free questions go to the model with `searchHelp`, `readScreen` (the app's own accessibility tree, merged with the registered controls and `HelpState`) and `proposeChange`. Proposals are only buttons: a click runs `AssistantTools.update_settings` or `set_keyframe` as one undo step. `HelpState` gives each question the current frame, selected keyframe and open sections, and picks the suggested questions.
 
 ## Tests
 

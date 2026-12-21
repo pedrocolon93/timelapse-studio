@@ -190,14 +190,24 @@ import TimelapseCore
     @Test func answersQuestions() async throws {
         print("Availability: \(HelpAvailability.current)")
         try #require(HelpAvailability.current == .available)
-        let opened = try await AppModelTests().opened()
-        let chat = HelpChat(tools: AssistantTools(model: opened, job: ExportJob()))
-        for q in ["How do I fix flicker?", "Why does my video jump?", "Check my sequence. Are there any problems?", "Where is the slow pan setting?"] {
-            chat.ask(q)
+        let m = try await HelpActionTests().stepped()
+        m.edit { $0.deflicker.strength = 0.4 }
+        m.seek(5)
+        let chat = HelpChat(tools: AssistantTools(model: m, job: ExportJob()))
+        func ask(_ q: String?) async throws {
+            let clock = ContinuousClock.now
+            if let q { chat.ask(q) } else { chat.tellMeMore() }
             while chat.isResponding { try await Task.sleep(for: .milliseconds(100)) }
-            print("Q: \(q)\nA: \(chat.messages.last?.text ?? "")\nHighlighted: \(String(describing: Tutorial.shared.highlighted))\n")
-            #expect((chat.messages.last?.text.count ?? 0) > 0)
+            let a = chat.messages.last
+            print("Q: \(q ?? "Tell me more")  [\(HelpRouter.route(q ?? "").map { "routed: \($0)" } ?? "model + tools"), \(ContinuousClock.now - clock)]\nA: \(a?.text ?? "")\nButtons: \(a?.actions.map(\.title) ?? [])\nHighlighted: \(String(describing: Tutorial.shared.highlighted))\n")
+            #expect((a?.text.count ?? 0) > 0)
             Tutorial.shared.closeTip()
         }
+        for q in ["How do I fix flicker?", "Why does the video jump around 0:00?", "What do Strength and Smoothing do?",
+                  "Where is the slow pan setting?", "Should I add a keyframe on this frame?", "How do I make it smoother?"] {
+            try await ask(q)
+        }
+        try await ask(nil)
+        #expect(m.settings.deflicker.strength == 0.4) // the model only proposes
     }
 }

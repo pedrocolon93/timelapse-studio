@@ -26,6 +26,7 @@ struct RootView: View {
                     .toolbar { editorToolbar }
             } else {
                 StartView(model: model, isTargeted: isTargeted).tutorialLayer(model: model, job: job, card: .bottomTrailing).navigationTitle("Timelapse Studio")
+                    .toolbar { ToolbarItem(placement: .primaryAction) { HelpToolbarButton() } }
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -50,5 +51,16 @@ struct RootView: View {
                 .buttonStyle(.borderedProminent).tint(.amber).foregroundStyle(.black)
                 .disabled(model.timeline.range.isEmpty).help("Export (⌘E)").tutorialTarget(.exportButton)
         }
+        ToolbarItem(placement: .primaryAction) { HelpToolbarButton() }
+    }
+}
+
+/// The ? at the right of the toolbar: opens or closes the help panel.
+struct HelpToolbarButton: View {
+    var body: some View {
+        let open = AskPanel.shared.isOpen
+        Button { AskPanel.shared.toggle() } label: { Label("Ask Timelapse Studio", systemImage: open ? "questionmark.circle.fill" : "questionmark.circle") }
+            .help(open ? "Close help (⌘?)" : "Ask Timelapse Studio (⌘?)")
+            .accessibilityLabel(open ? "Close help" : "Ask Timelapse Studio")
     }
 }

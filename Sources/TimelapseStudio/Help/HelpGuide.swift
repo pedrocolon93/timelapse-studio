@@ -45,4 +45,13 @@ enum HelpGuide {
         let best = scored.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
         return best.isEmpty ? sections.filter { $0.title == "Common problems" } : Array(best)
     }
+
+    /// searchHelp: the best sections for a query, cut to fit the model's small context.
+    static func search(_ query: String, limit: Int = 2, maxCharacters: Int = 1400) -> String {
+        let asked = Set(words(query))
+        let matched = sections.contains { s in !asked.isDisjoint(with: words(s.title + " " + s.body)) }
+        var text = relevant(to: query, limit: limit).map(\.text).joined(separator: "\n\n")
+        if text.count > maxCharacters { text = String(text.prefix(maxCharacters - 1)) + "…" }
+        return matched ? text : "Nothing in the guide matches “\(query)”. The closest help is:\n\(text)"
+    }
 }

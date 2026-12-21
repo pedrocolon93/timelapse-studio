@@ -36,21 +36,44 @@ enum HelpAvailability: Equatable {
     }
 }
 
-/// Short rules for the help model. The guide sections and facts come with each question.
+/// Short rules for the help model. The guide sections, app state and facts come with each question.
 enum HelpInstructions {
     static let text = """
         You are the help assistant inside Timelapse Studio, a Mac app that turns a folder of photos exported from Lightroom into a timelapse video.
-        Answer in two to five short sentences or a short list. Use only the guide excerpts and your tools; if they don't cover it, say so.
-        For questions about the user's own project, call getProjectStatus or checkSequence first.
-        Whenever you tell the user to use a control, also call showMe with that control so it is highlighted in the app.
-        You can't change settings or export. Tell the user which control to use instead.
+        Be brief: at most three short sentences, or at most three numbered steps. Mention a keyboard shortcut only if the guide lists it; never invent one.
+        Use only the guide, the app state, the facts and your tools. Look things up with searchHelp; if nothing covers it, say so.
+        For the user's project call getProjectStatus or checkSequence. For what is on screen, like "this switch" or "greyed out", call readScreen.
+        When you tell the user to use a control, call showMe. When a setting change would help, call proposeChange: it adds a button the user can click.
+        You can't change anything yourself. Never say you changed a setting.
         """
 
-    /// The prompt for one question: the matching guide sections, then the question.
-    static func prompt(for question: String) -> String {
+    /// The prompt for one question: the app's state, the matching guide sections, then the question.
+    static func prompt(for question: String, context: String = "", more: String? = nil) -> String {
+        if let more {
+            return "App state:\n\(context)\n\nThe user wants more detail on your last answer: “\(more)”. Explain it fully, in up to six sentences or steps, with shortcuts."
+        }
         let guide = HelpGuide.relevant(to: question).map(\.text).joined(separator: "\n\n")
-        return "Guide excerpts:\n\(guide)\n\nQuestion: \(question)"
+        return (context.isEmpty ? "" : "App state:\n\(context)\n\n") + "Guide excerpts:\n\(guide)\n\nQuestion: \(question)"
     }
+
+    /// The prompt for a question the app already worked out: the model only puts the facts into words.
+    static func routed(_ question: String, facts: String, buttons: [String]) -> String {
+        """
+        Facts the app found just now (don't call tools; use only these):
+        \(facts)
+        \(buttons.isEmpty ? "" : "Buttons shown under your answer: \(buttons.joined(separator: "; ")). Refer to them; don't repeat their effect as done.")
+
+        Question: \(question)
+        Answer in at most three short sentences.
+        """
+    }
+}
+
+/// Collects the buttons the model's tools propose while it answers.
+@MainActor final class HelpActionSink {
+    private(set) var actions: [HelpAction] = []
+    func add(_ a: HelpAction) { actions = HelpAction.merge(actions, [a]) }
+    func take() -> [HelpAction] { defer { actions = [] }; return actions }
 }
 
 #if canImport(FoundationModels)
@@ -83,6 +106,60 @@ struct ShowMeTool: Tool {
         @Guide(description: "The control to highlight.", .anyOf(TutorialTarget.allCases.map(\.title)))
         var control: String
     }
-    func call(arguments: Arguments) async throws -> String { await HelpFacts.showMe(arguments.control) }
+    let sink: HelpActionSink
+    func call(arguments: Arguments) async throws -> String {
+        await MainActor.run {
+            if let t = TutorialTarget(name: arguments.control) { sink.add(.showMe(t)) }
+            return HelpFacts.showMe(arguments.control)
+        }
+    }
+}
+
+/// searchHelp: looks up the bundled guide.
+@available(macOS 26, *)
+struct SearchHelpTool: Tool {
+    let name = "searchHelp"
+    let description = "Searches the Timelapse Studio guide and returns the best matching sections."
+    @Generable struct Arguments {
+        @Guide(description: "A few words to look up, like \"trim\" or \"export ProRes\".")
+        var query: String
+    }
+    func call(arguments: Arguments) async throws -> String { HelpGuide.search(arguments.query) }
+}
+
+/// readScreen: what the app's window shows now.
+@available(macOS 26, *)
+struct ReadScreenTool: Tool {
+    let state: @MainActor @Sendable () -> HelpState
+    let name = "readScreen"
+    let description = "Lists the controls visible in the app window now, with their values and whether they are greyed out."
+    @Generable struct Arguments {}
+    func call(arguments: Arguments) async throws -> String { await MainActor.run { ScreenReader.read(state()) } }
+}
+
+/// proposeChange: records a change as a button under the answer. It never changes anything itself.
+@available(macOS 26, *)
+struct ProposeChangeTool: Tool {
+    let sink: HelpActionSink
+    let state: @MainActor @Sendable () -> HelpState
+    let name = "proposeChange"
+    let description = "Offers the user a button that makes one setting change when clicked. Nothing changes unless the user clicks it."
+    @Generable struct Arguments {
+        @Guide(description: "The setting to change.", .anyOf(HelpProposal.settings))
+        var setting: String
+        @Guide(description: "The new value: on or off, a percentage like 100%, a number of frames, a method name, or a keyframe exposure in EV.")
+        var value: String
+        @Guide(description: "For keyframe: the frame number. Leave out for the current frame.")
+        var frame: Int?
+    }
+    func call(arguments: Arguments) async throws -> String {
+        await MainActor.run {
+            do {
+                let p = try HelpProposal.make(setting: arguments.setting, value: arguments.value, frame: arguments.frame, state: state())
+                sink.add(.change(p))
+                return "A button “\(p.title)” is shown under your answer. Nothing has changed; the user decides."
+            } catch { return "Not proposed: \(error.localizedDescription)" }
+        }
+    }
 }
 #endif

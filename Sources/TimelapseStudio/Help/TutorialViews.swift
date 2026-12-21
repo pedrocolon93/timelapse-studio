@@ -26,6 +26,8 @@ private struct TutorialTargetModifier: ViewModifier {
         content
             // Transform, not set, so controls inside another target (like Keyframe in the timeline) keep their anchors.
             .transformAnchorPreference(key: TutorialAnchors.self, value: .bounds) { $0[target] = $1 }
+            // The help assistant's readScreen maps this id back to the control's name.
+            .accessibilityIdentifier("tutorial." + target.rawValue)
             .overlay { if Tutorial.shared.highlighted == target { HighlightRing() } }
     }
 }
@@ -59,6 +61,7 @@ private struct TutorialLayer: ViewModifier {
         content
             .overlayPreferenceValue(TutorialAnchors.self) { anchors in
                 GeometryReader { geo in TipLayer(anchors: anchors, geo: geo) }
+                    .background { Color.clear.onChange(of: Set(anchors.keys), initial: true) { _, on in Tutorial.shared.visibleTargets = on } }
             }
             .overlay(alignment: cardAlignment) { GettingStartedCard(model: model, job: job).padding(16) }
             .background { TutorialWatcher(model: model, job: job) }

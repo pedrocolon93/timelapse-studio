@@ -38,6 +38,7 @@ private struct Viewer: View {
                     .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 6)).padding(22)
             }
         }
+        .overlay(alignment: .bottom) { JumpNotice(model: model) }
     }
 
     /// The current frame's grading, without corrections for Before, and uncropped for the full photo.

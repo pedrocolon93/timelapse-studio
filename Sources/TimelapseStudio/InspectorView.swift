@@ -14,25 +14,29 @@ struct InspectorView: View {
 
     private var sections: some View {
         VStack(spacing: 0) {
-            section("Deflicker", model.settings.deflicker.enabled ? "On" : "Off", $openDeflicker) { deflicker }
-            section("Exposure Ramp", countText, $openRamp) { ramp }.tutorialTarget(.exposureRamp)
-            section("Pan & Zoom", model.settings.pan.enabled ? "On" : "Off", $openPan) { pan }
+            section("Deflicker", model.settings.deflicker.enabled ? "On" : "Off", $openDeflicker, ask: "What do Strength and Smoothing do?") { deflicker }
+            section("Exposure Ramp", countText, $openRamp, ask: "How do exposure keyframes work?") { ramp }.tutorialTarget(.exposureRamp)
+            section("Pan & Zoom", model.settings.pan.enabled ? "On" : "Off", $openPan, ask: "How do I set up a slow pan and pick the video size?") { pan }
         }
     }
 
     private var countText: String { let n = model.keyframes.count; return n == 1 ? "1 keyframe" : "\(n) keyframes" }
 
     /// A collapsible section with a title and a short status on the right.
-    private func section<C: View>(_ title: String, _ detail: String, _ open: Binding<Bool>, @ViewBuilder _ content: () -> C) -> some View {
+    /// `ask` is the question the ? next to the title asks the help assistant.
+    private func section<C: View>(_ title: String, _ detail: String, _ open: Binding<Bool>, ask: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button { open.wrappedValue.toggle() } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "chevron.right").font(.caption2.bold()).rotationEffect(.degrees(open.wrappedValue ? 90 : 0)).foregroundStyle(.secondary)
-                    Text(title).font(.headline)
-                    Spacer()
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
-                }.contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            HStack(spacing: 8) {
+                Button { open.wrappedValue.toggle() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "chevron.right").font(.caption2.bold()).rotationEffect(.degrees(open.wrappedValue ? 90 : 0)).foregroundStyle(.secondary)
+                        Text(title).font(.headline)
+                        Spacer()
+                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                AskButton(question: ask)
+            }
             if open.wrappedValue { content() }
         }.padding(16).overlay(alignment: .bottom) { Color.hairline.frame(height: 1) }
     }
@@ -175,7 +179,7 @@ private struct SliderRow: View {
         HStack(spacing: 10) {
             Text(title).frame(width: 70, alignment: .leading)
                 .onTapGesture(count: 2) { value = reset; done() }.help("Double-click to reset")
-            Slider(value: $value, in: range) { editing in if !editing { done() } }.controlSize(.small).accessibilityLabel(title)
+            Slider(value: $value, in: range) { editing in if !editing { done() } }.controlSize(.small).accessibilityLabel(title).accessibilityValue(format(value))
             Text(format(value)).monospacedDigit().frame(width: 66, alignment: .trailing)
         }
     }

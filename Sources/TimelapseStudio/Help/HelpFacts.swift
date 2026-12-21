@@ -9,7 +9,10 @@ import TimelapseCore
 
     /// checkSequence: brightness and colour jumps. Waits for brightness to be measured.
     static func sequenceCheck(_ tools: AssistantTools) async -> String {
-        do { return check(try await tools.check()) } catch { return error.localizedDescription }
+        do {
+            let report = try await tools.check(), t = tools.model.timeline
+            return check(report) { HelpState.clock($0 - 1, t) }
+        } catch { return error.localizedDescription }
     }
 
     /// showMe: highlights a control in the app.
@@ -58,10 +61,14 @@ import TimelapseCore
         return lines.joined(separator: "\n")
     }
 
-    static func check(_ c: [String: Any]) -> String {
+    /// `clock` turns a frame number into a time in the video, like 0:26.
+    static func check(_ c: [String: Any], clock: ((Int) -> String)? = nil) -> String {
         func jumps(_ key: String) -> (count: Int, text: String) {
             let r = c[key] as? [String: Any] ?? [:], n = int(r["count"])
-            let biggest = (r["biggest"] as? [[String: Any]] ?? []).prefix(4).map { "frame \(int($0["frame"])) (\(String(format: "%+.2f", num($0["ev"]))) EV)" }
+            let biggest = (r["biggest"] as? [[String: Any]] ?? []).prefix(4).map { j in
+                let f = int(j["frame"])
+                return "frame \(f)\(clock.map { " at \($0(f))" } ?? "") (\(String(format: "%+.2f", num(j["ev"]))) EV)"
+            }
             return (n, n == 0 ? "none" : "\(n), biggest at \(biggest.joined(separator: ", "))")
         }
         let before = jumps("brightness_jumps_in_photos"), after = jumps("brightness_jumps_after_corrections"), colour = jumps("colour_jumps")

@@ -147,7 +147,11 @@ struct ExportSheet: View {
     private var options: some View {
         let s = model.settings
         return VStack(alignment: .leading, spacing: 20) {
-            title("Export video", "\(frames.grouped) frames · \(Duration.seconds(Double(frames) / Double(s.fps)).formatted(.time(pattern: .minuteSecond)))")
+            HStack(alignment: .top) {
+                title("Export video", "\(frames.grouped) frames · \(Duration.seconds(Double(frames) / Double(s.fps)).formatted(.time(pattern: .minuteSecond)))")
+                Spacer()
+                AskButton(question: "Which export format and size should I choose?").font(.title3)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                 ForEach([Codec.hevc10, .h264, .proRes422HQ, .proRes4444], id: \.self) { preset($0) }
             }

@@ -9,8 +9,8 @@ import TimelapseCore
     /// An error whose text is shown to the assistant as is.
     struct Problem: LocalizedError { var errorDescription: String?; init(_ s: String) { errorDescription = s } }
 
-    private let model: AppModel
-    private let job: ExportJob
+    let model: AppModel
+    let job: ExportJob
     private let defaults: UserDefaults
 
     init(model: AppModel, job: ExportJob, defaults: UserDefaults = .standard) { self.model = model; self.job = job; self.defaults = defaults }
@@ -235,7 +235,7 @@ import TimelapseCore
     // MARK: Editing
 
     /// update_settings: checks everything first, then applies it as one undo step.
-    private func update(_ a: [String: Any]) throws {
+    func update(_ a: [String: Any]) throws {
         try needProject()
         guard !a.isEmpty else { throw Problem("Nothing to change was given.") }
         var new = model.settings
@@ -275,7 +275,7 @@ import TimelapseCore
     }
 
     /// set_keyframe: changes the keyframe at a frame, or adds one that starts from the current look.
-    private func setKeyframe(_ a: [String: Any]) throws {
+    func setKeyframe(_ a: [String: Any]) throws {
         try needProject()
         let i = try index(a["frame"]), t = model.timeline, name = t.frames[i].name, now = t.parameters(at: i)
         var key = model.settings.keyframes.first { $0.frame == name }

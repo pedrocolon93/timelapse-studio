@@ -78,6 +78,7 @@ import TimelapseCore
         NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in for window in NSApp.windows { window.attachedSheet?.preventsApplicationTerminationWhenModal = false } }
         }
+        AskPanel.shared.configure(model: model, job: job)
         let tools = AssistantTools(model: model, job: job)
         do { server = try ControlServer { await tools.reply(to: $0) } } catch { serverProblem = error.localizedDescription }
         Task.detached(priority: .background) { [analyzer = model.analyzer] in analyzer.prune() }
