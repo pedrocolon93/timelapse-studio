@@ -1,17 +1,24 @@
 import SwiftUI
 
-/// The Help menu: ask a question, read the guide, and bring back Getting started.
+/// The Help menu: ask in the drawer, the command bar, the guide, and Getting started.
 struct HelpCommands: Commands {
     let model: AppModel
     let job: ExportJob
 
     var body: some Commands {
         CommandGroup(replacing: .help) {
-            Button("Ask Timelapse Studio…") { AskPanel.shared.show(model: model, job: job) }.keyboardShortcut("?", modifiers: .command)
-            Button("Timelapse Studio Guide") { AskPanel.shared.show(model: model, job: job, guide: true) }
+            Button("Ask Timelapse Studio…") { HelpUI.shared.showAsk() }.keyboardShortcut("?", modifiers: .command)
+            Button("Command Bar") { HelpUI.shared.openBar() }.keyboardShortcut("k", modifiers: .command)
+            Button("Timelapse Studio Guide") { HelpUI.shared.showAsk(guide: true) }
             Divider()
-            Button("Show Getting Started") { Tutorial.shared.show() }
-            Button("Start Getting Started Over") { Tutorial.shared.show(reset: true) }
+            Button("Show Getting Started") { showGettingStarted() }
+            Button("Start Getting Started Over") { showGettingStarted(reset: true) }
         }
+    }
+
+    /// The card on the start screen; the drawer's tab in the editor.
+    private func showGettingStarted(reset: Bool = false) {
+        Tutorial.shared.show(reset: reset)
+        if model.project != nil { HelpUI.shared.openDrawer(.gettingStarted) }
     }
 }

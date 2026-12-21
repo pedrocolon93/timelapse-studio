@@ -7,7 +7,7 @@ import FoundationModels
 enum HelpAvailability: Equatable {
     case available, needsNewerMacOS, deviceNotEligible, appleIntelligenceOff, modelNotReady, unavailable
 
-    /// One sentence for the help panel.
+    /// One sentence for the assistant.
     var message: String {
         switch self {
         case .available: "Answers come from Apple’s on-device model. Nothing leaves your Mac."

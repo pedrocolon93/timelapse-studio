@@ -13,8 +13,8 @@ extension View {
     /// Registers a control so the tutorial and the help assistant can point at it.
     func tutorialTarget(_ target: TutorialTarget) -> some View { modifier(TutorialTargetModifier(target: target)) }
 
-    /// Adds the Getting started card, tips and progress tracking over a screen.
-    func tutorialLayer(model: AppModel, job: ExportJob, card: Alignment) -> some View {
+    /// Adds tips and progress tracking over a screen, and the Getting started card where `card` says (nil: none).
+    func tutorialLayer(model: AppModel, job: ExportJob, card: Alignment?) -> some View {
         modifier(TutorialLayer(model: model, job: job, cardAlignment: card))
     }
 }
@@ -55,7 +55,7 @@ private struct HighlightRing: View {
 private struct TutorialLayer: ViewModifier {
     let model: AppModel
     let job: ExportJob
-    let cardAlignment: Alignment
+    let cardAlignment: Alignment?
 
     func body(content: Content) -> some View {
         content
@@ -63,7 +63,7 @@ private struct TutorialLayer: ViewModifier {
                 GeometryReader { geo in TipLayer(anchors: anchors, geo: geo) }
                     .background { Color.clear.onChange(of: Set(anchors.keys), initial: true) { _, on in Tutorial.shared.visibleTargets = on } }
             }
-            .overlay(alignment: cardAlignment) { GettingStartedCard(model: model, job: job).padding(16) }
+            .overlay(alignment: cardAlignment ?? .bottomTrailing) { if cardAlignment != nil { GettingStartedCard(model: model, job: job).padding(16) } }
             .background { TutorialWatcher(model: model, job: job) }
     }
 }
@@ -172,7 +172,7 @@ private struct TipBubble: View {
     }
 }
 
-/// The small "Getting started 2/6" card that opens into the checklist.
+/// The small "Getting started 2/6" card that opens into the checklist, on the start screen. The editor has it in the drawer.
 private struct GettingStartedCard: View {
     let model: AppModel
     let job: ExportJob
@@ -221,7 +221,7 @@ private struct GettingStartedCard: View {
             if p.isComplete {
                 Text("All done. Your timelapse is ready to share.").font(.callout).foregroundStyle(.secondary)
             }
-            Button { AskPanel.shared.show(model: model, job: job) } label: { Label("Ask a question…", systemImage: "questionmark.bubble") }
+            Button { HelpUI.shared.openBar() } label: { Label("Ask a question…", systemImage: "questionmark.bubble") }
                 .buttonStyle(.borderless).font(.callout)
         }
         .padding(14)

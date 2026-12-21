@@ -29,13 +29,19 @@ struct ConfirmCard: Equatable {
         /// Photos to leave out, by file name.
         case leaveOut(names: [String])
     }
-    enum Status: Equatable { case waiting, confirmed, canceled }
+    enum Status: Equatable {
+        case waiting, confirmed, canceled
+        /// Confirmed, but it couldn't be done; says why.
+        case failed(String)
+    }
 
     var kind: Kind
     var title: String
     var details: [String]
     var confirmTitle: String
     var status = Status.waiting
+    /// The export really started, so the card follows its progress.
+    var started = false
 
     var canceledText: String {
         if case .export = kind { "Canceled. Nothing was exported." } else { "Canceled. All photos stay in." }
@@ -47,7 +53,7 @@ enum BarRules {
     /// Questions, replies longer than a line, and questions back continue in the drawer.
     static func handsOff(request: String, reply: String) -> Bool {
         let r = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        return HelpCommand.isQuestion(request) || r.contains("\n") || r.count > 90 || r.hasSuffix("?")
+        return HelpCommand.isQuestion(request) || r.contains("\n") || r.count > 120 || r.hasSuffix("?")
     }
 
     /// How long the bar stays open after a reply, or nil to keep it open.

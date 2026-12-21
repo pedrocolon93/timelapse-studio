@@ -7,7 +7,7 @@ Timelapse Studio turns a folder of photos exported from Lightroom into a timelap
 
 ## Getting started
 
-The Getting started card in the corner lists six first steps and ticks each one off when you do it. Click a step to see where it is done; Help ▸ Show Getting Started brings the card back after you close it.
+Getting started lists six first steps and ticks each one off when you do it. On the start screen it is a card in the corner; in the editor it is the Getting started tab of the drawer under the preview, where each step has a button that does it for you. Click a step to see where it is done, or its circle to tick it yourself. Help ▸ Show Getting Started brings it back.
 
 ## Open a folder
 
@@ -35,7 +35,7 @@ Turn on Slow pan in Pan & Zoom to move or zoom between a Start frame and an End 
 
 ## Trim the video
 
-Press I to start the video at the playhead and O to end it there, or drag the handles at the ends of the timeline. Use all frames puts the whole sequence back.
+Press I to start the video at the playhead and O to end it there, or drag the handles at the ends of the timeline. Use all frames puts the whole sequence back. You can also tell the assistant "start the video at 0:05" or "end at frame 300"; times count from the first photo.
 
 ## Export the video
 
@@ -49,7 +49,7 @@ Click Export in the toolbar (⌘E). HEVC 10-bit is small and sharp for sharing, 
 - I, O: start or end the video here
 - B: compare before and after
 - ⌘E: export; ⌘O: open a folder; ⌘Z: undo; ⇧⌘Z: redo
-- ⌘?: ask Timelapse Studio
+- ⌘K: command bar; ⌘?: ask Timelapse Studio in the drawer
 
 ## Common problems
 
@@ -65,7 +65,9 @@ Click Export in the toolbar (⌘E). HEVC 10-bit is small and sharp for sharing, 
 
 ## Ask Timelapse Studio
 
-Click ? at the right of the toolbar, or press ⌘?, to ask a question. The ? next to each Adjustments section asks about that section. Suggested changes appear as buttons under the answer; nothing changes until you click one, and ⌘Z undoes it.
+Press ⌘K, or click ? at the right of the toolbar, to open the command bar over the preview. Tell it what to do, such as "remove the flicker", "strength 100%", "add a slow pan", "start the video at 0:05", "make it 1080p" or "export for Instagram". Each change is made at once and shown as a card with Undo; ⌘Z undoes it too. Exporting and leaving photos out wait until you click Confirm. After a few seconds the bar shrinks to a small pill with Undo all.
+
+Questions and longer answers continue in the drawer under the preview. Type in its "Ask or tell Timelapse Studio…" field, press ⌘?, or click the ? next to an Adjustments section to ask about that section. Changes the assistant suggests in the drawer are buttons; nothing changes until you click one.
 
 ## Privacy
 

@@ -118,7 +118,7 @@ struct HelpState: Equatable {
     }
 }
 
-/// Questions offered in the help panel, picked from what the user is doing.
+/// Questions offered in the drawer, picked from what the user is doing.
 enum HelpSuggestions {
     static func make(_ s: HelpState, limit: Int = 4) -> [String] {
         guard s.hasProject else { return ["How do I start?", "Which photos can I use?", "Show me the keyboard shortcuts"] }

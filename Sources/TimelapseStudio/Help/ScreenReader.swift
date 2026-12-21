@@ -143,7 +143,7 @@ enum ScreenReader {
 
     /// What the main window shows now: the app's named controls, then anything else its accessibility tree reports.
     @MainActor static func read(_ state: HelpState, maxCharacters: Int = 1500) -> String {
-        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain && $0.identifier?.rawValue != "AskPanel" && !($0 is NSPanel) }) else {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain && !($0 is NSPanel) }) else {
             return "The Timelapse Studio window isn't open."
         }
         var items = appItems(state, visible: Tutorial.shared.visibleTargets)

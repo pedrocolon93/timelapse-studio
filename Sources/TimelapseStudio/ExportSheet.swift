@@ -150,7 +150,7 @@ struct ExportSheet: View {
             HStack(alignment: .top) {
                 title("Export video", "\(frames.grouped) frames · \(Duration.seconds(Double(frames) / Double(s.fps)).formatted(.time(pattern: .minuteSecond)))")
                 Spacer()
-                AskButton(question: "Which export format and size should I choose?").font(.title3)
+                AskButton(question: "Which export format and size should I choose?") { model.showExport = false }.font(.title3) // the answer is in the drawer
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                 ForEach([Codec.hevc10, .h264, .proRes422HQ, .proRes4444], id: \.self) { preset($0) }

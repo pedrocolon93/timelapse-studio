@@ -117,9 +117,13 @@ extension HelpChat {
         messages[i].confirm?.status = .confirmed
         switch card.kind {
         case .export(let size):
-            if let size, makeChange(HelpProposal(change: .outputSize(size)), in: i) != nil { return }
-            do { _ = try await tools.export(["show_sheet": false]) } catch {
-                messages.append(ChatMessage(role: .note, text: error.localizedDescription))
+            if let size, let problem = makeChange(HelpProposal(change: .outputSize(size)), in: i, note: false) { messages[i].confirm?.status = .failed(problem); return }
+            tools.job.reset()
+            do {
+                _ = try await tools.export(["show_sheet": false])
+                if let j = messages.firstIndex(where: { $0.id == message }) { messages[j].confirm?.started = true }
+            } catch {
+                if let j = messages.firstIndex(where: { $0.id == message }) { messages[j].confirm?.status = .failed(error.localizedDescription) }
             }
         case .leaveOut(let names):
             do {
@@ -129,7 +133,7 @@ extension HelpChat {
                 messages[i].cards.append(ActionCard(title: "Left out \(names.count) \(names.count == 1 ? "photo" : "photos")", target: .timeline, revision: model.revision))
                 Tutorial.shared.highlight(.timeline, title: "Changed", text: "The photos are left out. Undo it on the card or with ⌘Z.", seconds: 5)
             } catch {
-                messages.append(ChatMessage(role: .note, text: error.localizedDescription))
+                messages[i].confirm?.status = .failed(error.localizedDescription)
             }
         }
     }

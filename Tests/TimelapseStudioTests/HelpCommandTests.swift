@@ -149,6 +149,7 @@ import TimelapseCore
 @Suite struct AssistantBarRuleTests {
     @Test func handsQuestionsAndLongRepliesToTheDrawer() {
         #expect(!BarRules.handsOff(request: "remove the flicker", reply: "Done."))
+        #expect(!BarRules.handsOff(request: "remove the flicker", reply: "Remove flicker is already at full strength. Flicker that is left comes from the photos themselves."))
         #expect(BarRules.handsOff(request: "how does deflicker work?", reply: "It evens out brightness."))
         #expect(BarRules.handsOff(request: "make it nicer", reply: "Which part? The flicker or the pan?")) // a question back
         #expect(BarRules.handsOff(request: "make it nicer", reply: "1. Turn on Slow pan.\n2. Drag the frames."))

@@ -14,7 +14,7 @@ struct JumpNotice: View {
                 HStack(spacing: 10) {
                     Image(systemName: "waveform.path.ecg").foregroundStyle(Color.amber).accessibilityHidden(true)
                     Text(Self.text(jumps.count))
-                    Button("Ask about it") { AskPanel.shared.ask("Why does the video jump around \(first.timecode)?") }
+                    Button("Ask about it") { HelpUI.shared.ask("Why does the video jump around \(first.timecode)?", from: .drawer) }
                         .buttonStyle(.borderless).foregroundStyle(Color.amber).fontWeight(.medium)
                     Button { closed += id + " " } label: { Image(systemName: "xmark").font(.caption.bold()) }
                         .buttonStyle(.borderless).foregroundStyle(.secondary).help("Dismiss").accessibilityLabel("Dismiss")

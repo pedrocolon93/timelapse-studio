@@ -20,12 +20,13 @@ struct RootView: View {
                         InspectorView(model: model).frame(width: 300)
                     }
                 }
-                    .tutorialLayer(model: model, job: job, card: .bottomTrailing)
+                    .tutorialLayer(model: model, job: job, card: nil) // the drawer has Getting started
                     .navigationTitle(project.name)
                     .navigationSubtitle("\(model.timeline.frames.count.grouped) frames · \(String(project.width)) × \(String(project.height))")
                     .toolbar { editorToolbar }
             } else {
-                StartView(model: model, isTargeted: isTargeted).tutorialLayer(model: model, job: job, card: .bottomTrailing).navigationTitle("Timelapse Studio")
+                StartView(model: model, isTargeted: isTargeted).overlay(alignment: .top) { CommandBar() }
+                    .tutorialLayer(model: model, job: job, card: .bottomTrailing).navigationTitle("Timelapse Studio")
                     .toolbar { ToolbarItem(placement: .primaryAction) { HelpToolbarButton() } }
             }
         }
@@ -55,12 +56,12 @@ struct RootView: View {
     }
 }
 
-/// The ? at the right of the toolbar: opens or closes the help panel.
+/// The ? at the right of the toolbar: opens or shrinks the command bar.
 struct HelpToolbarButton: View {
     var body: some View {
-        let open = AskPanel.shared.isOpen
-        Button { AskPanel.shared.toggle() } label: { Label("Ask Timelapse Studio", systemImage: open ? "questionmark.circle.fill" : "questionmark.circle") }
-            .help(open ? "Close help (⌘?)" : "Ask Timelapse Studio (⌘?)")
-            .accessibilityLabel(open ? "Close help" : "Ask Timelapse Studio")
+        let open = HelpUI.shared.bar == .open
+        Button { HelpUI.shared.toggleBar() } label: { Label("Ask Timelapse Studio", systemImage: open ? "questionmark.circle.fill" : "questionmark.circle") }
+            .help(open ? "Close the command bar (esc)" : "Ask or tell Timelapse Studio (⌘K)")
+            .accessibilityLabel(open ? "Close the command bar" : "Ask Timelapse Studio")
     }
 }

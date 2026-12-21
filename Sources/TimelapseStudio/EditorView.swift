@@ -1,17 +1,22 @@
 import SwiftUI
 import TimelapseCore
 
-/// The editor: preview, playback bar and timeline.
+/// The editor: preview with the command bar, the assistant drawer, playback bar and timeline.
 struct EditorView: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            Viewer(model: model).frame(minHeight: 220)
-            Divider()
-            PlaybackBar(model: model)
-            Divider()
-            TimelineView(model: model).tutorialTarget(.timeline)
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                Viewer(model: model).frame(minHeight: 220)
+                    .overlay(alignment: .top) { CommandBar() }
+                Divider()
+                AssistantDrawer(model: model, height: geo.size.height)
+                Divider()
+                PlaybackBar(model: model)
+                Divider()
+                TimelineView(model: model).tutorialTarget(.timeline)
+            }
         }.background(Color(white: 0.07))
     }
 }
@@ -39,6 +44,7 @@ private struct Viewer: View {
             }
         }
         .overlay(alignment: .bottom) { JumpNotice(model: model) }
+        .simultaneousGesture(TapGesture().onEnded { HelpUI.shared.dismissPill() })
     }
 
     /// The current frame's grading, without corrections for Before, and uncropped for the full photo.

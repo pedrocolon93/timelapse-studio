@@ -26,7 +26,7 @@ For the Mac App Store build (sandboxed, with the tip jar), run `scripts/xcode.sh
 
 Your photos are never changed. If you export them again from Lightroom, the app notices when you switch back to it.
 
-A Getting started checklist shows where each step is done and ticks steps off as you do them. **Help → Ask Timelapse Studio** (⌘?) answers questions with Apple's on-device model on macOS 26 or later, and shows the [guide](docs/HELP.md) otherwise.
+A Getting started checklist shows where each step is done and ticks steps off as you do them. Press ⌘K to tell the app what to do in plain words, like "remove the flicker" or "export for Instagram": each change shows up as a card you can undo, and exports wait for your OK. Questions go to the drawer under the preview (⌘?). Commands work everywhere; free questions use Apple's on-device model on macOS 26 or later, and the [guide](docs/HELP.md) otherwise.
 
 | Key | Action |
 | --- | --- |
@@ -74,7 +74,7 @@ More detail:
 - [Architecture](docs/ARCHITECTURE.md): how a frame is made, and how to add a deflicker method or another correction.
 - [Deflicker](docs/DEFLICKER.md): how it works, and results on a real sequence.
 - [Linux](docs/LINUX.md): building and running the command-line exporter.
-- [Guide](docs/HELP.md): the user guide the help panel reads. After editing it, run `scripts/make-help-guide.sh`.
+- [Guide](docs/HELP.md): the user guide the assistant reads. After editing it, run `scripts/make-help-guide.sh`.
 - [Mac App Store](docs/APP_STORE.md): the Xcode project, the App Sandbox, the tip jar and release steps.
 
 Found a bug? Use **Help › Report a Bug…** in the app, or [open an issue](https://github.com/pedrocolon93/timelapse-studio/issues/new/choose).
