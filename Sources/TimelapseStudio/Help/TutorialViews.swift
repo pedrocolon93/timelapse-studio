@@ -150,9 +150,9 @@ private struct TipBubble: View {
                     Text("\(step.number) of \(TutorialStep.allCases.count)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         .accessibilityLabel("Step \(step.number) of \(TutorialStep.allCases.count)")
                     Spacer()
-                    Button("Previous") { tutorial.previous() }.buttonStyle(.bordered)
+                    Button("Previous") { tutorial.previous() }.buttonStyle(TipNavButton(prominent: false))
                         .disabled(step.previous == nil).accessibilityHint("Shows the previous step")
-                    Button(step.next == nil ? "Done" : "Next") { tutorial.next() }.buttonStyle(AmberButton())
+                    Button(step.next == nil ? "Done" : "Next") { tutorial.next() }.buttonStyle(TipNavButton(prominent: true))
                         .accessibilityHint(step.next == nil ? "Closes this tip" : "Shows the next step")
                 } else {
                     Spacer()
@@ -254,5 +254,19 @@ private struct ProgressRing: View {
             Circle().stroke(.secondary.opacity(0.35), lineWidth: 2.5)
             Circle().trim(from: 0, to: fraction).stroke(Color.amber, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
         }.frame(width: 14, height: 14).accessibilityHidden(true)
+    }
+}
+
+/// Previous and Next in a tip: the same size, with Next filled in amber.
+struct TipNavButton: ButtonStyle {
+    var prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.fontWeight(.medium).foregroundStyle(prominent ? Color.black : Color.primary)
+            .frame(width: 76, height: 28)
+            .background(prominent ? Color.amber.opacity(configuration.isPressed ? 0.75 : 1) : Color.white.opacity(configuration.isPressed ? 0.2 : 0.12),
+                        in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }

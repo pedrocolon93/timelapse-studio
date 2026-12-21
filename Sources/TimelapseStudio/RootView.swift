@@ -20,7 +20,7 @@ struct RootView: View {
                         InspectorView(model: model).frame(width: 300)
                     }
                 }
-                    .tutorialLayer(model: model, job: job, card: .topLeading)
+                    .tutorialLayer(model: model, job: job, card: .bottomTrailing)
                     .navigationTitle(project.name)
                     .navigationSubtitle("\(model.timeline.frames.count.grouped) frames · \(String(project.width)) × \(String(project.height))")
                     .toolbar { editorToolbar }
