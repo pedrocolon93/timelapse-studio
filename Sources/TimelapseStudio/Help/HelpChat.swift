@@ -163,7 +163,7 @@ struct ChatMessage: Identifiable, Equatable {
 
     private func setReply(_ text: String) {
         guard let i = messages.lastIndex(where: { $0.role == .assistant }) else { return }
-        messages[i].text = text
+        messages[i].text = HelpAnswerCleaner.clean(text)
     }
 
     private func addActions(_ more: [HelpAction]) {

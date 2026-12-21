@@ -45,12 +45,14 @@ enum HelpInstructions {
         For the user's project call getProjectStatus or checkSequence. For what is on screen, like "this switch" or "greyed out", call readScreen.
         When you tell the user to use a control, call showMe. When a setting change would help, call proposeChange: it adds a button the user can click.
         You can't change anything yourself. Never say you changed a setting.
+        Write for a photographer, in plain words. Your tools, the app state and the guide are private: never name a tool, never mention "app state", "facts" or "guide excerpts", and never describe what you looked up. Just give the answer.
+        Name controls the way the app shows them, such as "the Strength slider under Deflicker". To point at a button under your answer, say "click Show me" or the button's own words.
         """
 
     /// The prompt for one question: the app's state, the matching guide sections, then the question.
     static func prompt(for question: String, context: String = "", more: String? = nil) -> String {
         if let more {
-            return "App state:\n\(context)\n\nThe user wants more detail on your last answer: “\(more)”. Explain it fully, in up to six sentences or steps, with shortcuts."
+            return "App state:\n\(context)\n\nThe user wants more detail on your last answer: “\(more)”. Explain it in plain words, in up to six sentences or steps, adding anything not said before. Don't repeat the last answer, don't name tools or say what you looked up, and only mention a button that is really shown under your answer."
         }
         let guide = HelpGuide.relevant(to: question).map(\.text).joined(separator: "\n\n")
         return (context.isEmpty ? "" : "App state:\n\(context)\n\n") + "Guide excerpts:\n\(guide)\n\nQuestion: \(question)"
@@ -64,8 +66,31 @@ enum HelpInstructions {
         \(buttons.isEmpty ? "" : "Buttons shown under your answer: \(buttons.joined(separator: "; ")). Refer to them; don't repeat their effect as done.")
 
         Question: \(question)
-        Answer in at most three short sentences.
+        Answer in at most three short sentences, in plain words. Don't mention these facts or how they were found; just tell the user.
         """
+    }
+}
+
+/// Removes tool talk that the small model sometimes writes anyway, such as "readScreen lists…" or "ProposeChange: …".
+enum HelpAnswerCleaner {
+    static let toolNames = ["getProjectStatus", "checkSequence", "showMe", "searchHelp", "readScreen", "proposeChange"]
+
+    static func clean(_ text: String) -> String {
+        let names = toolNames.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+        var lines: [String] = []
+        for raw in text.components(separatedBy: "\n") {
+            var line = raw
+            // "ProposeChange: Set strength…" keeps what follows the label.
+            line = line.replacingOccurrences(of: "^(\\s*(?:[-*•]|\\d+\\.)?\\s*)(?:\(names))\\s*:\\s*", with: "$1", options: [.regularExpression, .caseInsensitive])
+            // A line that only reports a lookup, like "readScreen lists Deflicker: …", says nothing to the user.
+            if line.range(of: "\\b(?:\(names))\\b", options: [.regularExpression, .caseInsensitive]) != nil {
+                let stripped = line.replacingOccurrences(of: "\\s*\\((?:via |using |from )?(?:\(names))\\)", with: "", options: [.regularExpression, .caseInsensitive])
+                if stripped.range(of: "\\b(?:\(names))\\b", options: [.regularExpression, .caseInsensitive]) != nil { continue }
+                line = stripped
+            }
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

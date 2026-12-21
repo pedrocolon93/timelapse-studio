@@ -255,3 +255,24 @@ struct FakeNode: ScreenNode {
         #expect(HelpInstructions.text.contains("at most three") && HelpInstructions.text.contains("never invent"))
     }
 }
+
+@Suite struct HelpAnswerCleanerTests {
+    @Test func hidesToolTalk() {
+        let raw = """
+        readScreen lists Deflicker: Strength 80%, Smoothing 25 frames.
+        ProposeChange: Set strength to 100% to eliminate flicker more fully.
+        Strength removes pulses between frames (via checkSequence).
+        Smoothing reduces slower flicker.
+        """
+        #expect(HelpAnswerCleaner.clean(raw) == """
+        Set strength to 100% to eliminate flicker more fully.
+        Strength removes pulses between frames.
+        Smoothing reduces slower flicker.
+        """)
+    }
+
+    @Test func leavesPlainAnswersAlone() {
+        let plain = "1. Click Show me to find the Strength slider.\n2. Drag it to 100%."
+        #expect(HelpAnswerCleaner.clean(plain) == plain)
+    }
+}
