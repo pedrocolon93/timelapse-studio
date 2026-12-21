@@ -20,11 +20,12 @@ struct RootView: View {
                         InspectorView(model: model).frame(width: 300)
                     }
                 }
+                    .tutorialLayer(model: model, job: job, card: .topLeading)
                     .navigationTitle(project.name)
                     .navigationSubtitle("\(model.timeline.frames.count.grouped) frames · \(String(project.width)) × \(String(project.height))")
                     .toolbar { editorToolbar }
             } else {
-                StartView(model: model, isTargeted: isTargeted).navigationTitle("Timelapse Studio")
+                StartView(model: model, isTargeted: isTargeted).tutorialLayer(model: model, job: job, card: .bottomTrailing).navigationTitle("Timelapse Studio")
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -40,14 +41,14 @@ struct RootView: View {
 
     @ToolbarContentBuilder private var editorToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }.disabled(!model.canUndo).help("Undo (⌘Z)")
+            Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }.disabled(!model.canUndo).help("Undo (⌘Z)").tutorialTarget(.undo)
             Button("Redo", systemImage: "arrow.uturn.forward") { model.redo() }.disabled(!model.canRedo).help("Redo (⇧⌘Z)")
             Button("Adjustments", systemImage: "sidebar.right") { showInspector.toggle() }.help("Show or hide adjustments")
         }
         ToolbarItem(placement: .primaryAction) {
             Button { model.pause(); model.showExport = true } label: { Label("Export", systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon) }
                 .buttonStyle(.borderedProminent).tint(.amber).foregroundStyle(.black)
-                .disabled(model.timeline.range.isEmpty).help("Export (⌘E)")
+                .disabled(model.timeline.range.isEmpty).help("Export (⌘E)").tutorialTarget(.exportButton)
         }
     }
 }

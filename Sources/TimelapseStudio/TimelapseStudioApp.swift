@@ -39,6 +39,7 @@ import TimelapseCore
                 Divider()
                 Button("Compare Before and After (B)") { model.showBefore.toggle() }
             }
+            HelpCommands(model: model, job: delegate.job)
         }
         Settings { AssistantSettings(problem: delegate.serverProblem).preferredColorScheme(.dark).tint(.amber) }
     }

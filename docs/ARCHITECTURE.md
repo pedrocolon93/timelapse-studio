@@ -36,6 +36,10 @@ Per-frame corrections belong in `FrameParameters`. Work them out in `Timeline.pa
 
 `timelapse-mcp` is a small helper that assistants start. It speaks MCP on stdin and stdout, and passes each tool call to the running app over a Unix socket that only the same user can open. The tool list is in `Sources/TimelapseControl/Tool.swift`, and the app carries the calls out in `Sources/TimelapseStudio/AssistantTools.swift`.
 
+## Getting started and help
+
+`Sources/TimelapseStudio/Help` holds the checklist and the help panel. Controls register with `.tutorialTarget(_:)`, and `Tutorial.highlight(_:)` rings one and shows a tip beside it. `TutorialProgress` ticks steps off from the app's state. The help panel uses Apple's Foundation Models on macOS 26 or later, with read-only tools built on `AssistantTools` plus `showMe`, which only highlights. Its guide is `docs/HELP.md`, copied into the app by `scripts/make-help-guide.sh`.
+
 ## Tests
 
 `scripts/test.sh` runs everything on a Mac. On Linux, `swift test` runs the TimelapseKit tests (it needs `libturbojpeg0-dev`); `docs/LINUX.md` has the rest.

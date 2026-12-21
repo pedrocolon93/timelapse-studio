@@ -24,6 +24,8 @@ Drag the app to Applications to keep it. The build is signed for your own Mac on
 
 Your photos are never changed. If you export them again from Lightroom, the app notices when you switch back to it.
 
+A Getting started checklist shows where each step is done and ticks steps off as you do them. **Help → Ask Timelapse Studio** (⌘?) answers questions with Apple's on-device model on macOS 26 or later, and shows the [guide](docs/HELP.md) otherwise.
+
 | Key | Action |
 | --- | --- |
 | Space | Play or pause |
@@ -70,3 +72,4 @@ More detail:
 - [Architecture](docs/ARCHITECTURE.md): how a frame is made, and how to add a deflicker method or another correction.
 - [Deflicker](docs/DEFLICKER.md): how it works, and results on a real sequence.
 - [Linux](docs/LINUX.md): building and running the command-line exporter.
+- [Guide](docs/HELP.md): the user guide the help panel reads. After editing it, run `scripts/make-help-guide.sh`.

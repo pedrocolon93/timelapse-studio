@@ -56,7 +56,7 @@ struct TimelineView: View {
             if model.settings.trimIn != nil || model.settings.trimOut != nil {
                 Button("Use all frames") { model.edit { $0.trimIn = nil; $0.trimOut = nil } }.controlSize(.small)
             }
-            Button { model.addKeyframe() } label: { Label("Keyframe", systemImage: "plus") }.controlSize(.small).help("Add a keyframe at the playhead (K)")
+            Button { model.addKeyframe() } label: { Label("Keyframe", systemImage: "plus") }.controlSize(.small).help("Add a keyframe at the playhead (K)").tutorialTarget(.addKeyframe)
             HStack(spacing: 6) {
                 Image(systemName: "minus.magnifyingglass").foregroundStyle(.secondary)
                 Slider(value: $zoom, in: 1...16).frame(width: 110).controlSize(.mini).tint(.gray).accessibilityLabel("Timeline zoom")

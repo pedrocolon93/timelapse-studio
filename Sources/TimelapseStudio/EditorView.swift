@@ -11,7 +11,7 @@ struct EditorView: View {
             Divider()
             PlaybackBar(model: model)
             Divider()
-            TimelineView(model: model)
+            TimelineView(model: model).tutorialTarget(.timeline)
         }.background(Color(white: 0.07))
     }
 }
@@ -58,7 +58,7 @@ struct PlaybackBar: View {
         HStack(spacing: 14) {
             HStack(spacing: 4) {
                 button("Previous frame", "backward.frame.fill") { model.seek(model.playhead - 1) }
-                button(model.isPlaying ? "Pause" : "Play", model.isPlaying ? "pause.fill" : "play.fill", size: 17) { model.togglePlay() }
+                button(model.isPlaying ? "Pause" : "Play", model.isPlaying ? "pause.fill" : "play.fill", size: 17) { model.togglePlay() }.tutorialTarget(.playButton)
                 button("Next frame", "forward.frame.fill") { model.seek(model.playhead + 1) }
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -67,11 +67,11 @@ struct PlaybackBar: View {
             }.monospacedDigit().frame(width: 170, alignment: .leading)
             Picker("Frame rate", selection: Binding(get: { model.settings.fps }, set: { model.changeFPS($0) })) {
                 ForEach([24, 25, 30, 60], id: \.self) { Text("\($0) fps").tag($0) }
-            }.labelsHidden().fixedSize()
+            }.labelsHidden().fixedSize().tutorialTarget(.frameRate)
             Picker("Compare", selection: $model.showBefore) { Text("Before").tag(true); Text("After").tag(false) }
-                .pickerStyle(.segmented).labelsHidden().fixedSize().help("Compare with the original photos (B)")
+                .pickerStyle(.segmented).labelsHidden().fixedSize().help("Compare with the original photos (B)").tutorialTarget(.compare)
             Picker("View", selection: $model.showOutput) { Text("Full photo").tag(false); Text("Video frame").tag(true) }
-                .pickerStyle(.segmented).labelsHidden().fixedSize().help("Show the whole photo, or just what the video will show")
+                .pickerStyle(.segmented).labelsHidden().fixedSize().help("Show the whole photo, or just what the video will show").tutorialTarget(.viewMode)
             Spacer(minLength: 0)
             if model.isPlaying {
                 let smooth = model.shownFPS >= model.settings.fps - 1
