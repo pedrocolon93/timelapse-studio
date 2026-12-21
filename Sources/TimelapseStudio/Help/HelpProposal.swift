@@ -1,7 +1,8 @@
 import Foundation
 import TimelapseCore
 
-/// A change the help assistant suggests. It is only shown as a button; nothing changes until the user clicks it.
+/// A change the help assistant makes or suggests. In the drawer a model's suggestion is a button; typed commands and the
+/// command bar apply it straight away as a card. Either way it is one undo step.
 struct HelpProposal: Equatable {
     enum Change: Equatable {
         case removeFlicker(Bool)
@@ -13,6 +14,11 @@ struct HelpProposal: Equatable {
         /// A keyframe at a frame (from 1), with an exposure or starting from the current look.
         case keyframe(frame: Int, exposure: Double?)
         case frameRate(Int)
+        /// Trims the video to start or end at a frame (from 1). `clock` is its time from the first photo.
+        case startAt(frame: Int, clock: String)
+        case endAt(frame: Int, clock: String)
+        /// An existing `OutputSize` preset, by name.
+        case outputSize(String)
     }
 
     var change: Change
@@ -32,7 +38,17 @@ struct HelpProposal: Equatable {
         case .keyframe(let f, let ev?): "Add a keyframe at frame \(f), \(String(format: "%+.2f", ev)) EV"
         case .keyframe(let f, nil): "Add a keyframe at frame \(f)"
         case .frameRate(let fps): "Set frame rate to \(fps) fps"
+        case .startAt(let f, let clock): "Start the video at \(clock) (frame \(f))"
+        case .endAt(let f, let clock): "End the video at \(clock) (frame \(f))"
+        case .outputSize(let name): "Set the video size to \(name)"
         }
+    }
+
+    /// The card's text once the change is made, like "Turned on Remove flicker".
+    var doneTitle: String {
+        let past = [("Turn ", "Turned "), ("Use the", "Switched to the"), ("Add a", "Added a"), ("Start the", "Started the"), ("End the", "Ended the")]
+        for (now, then) in past where title.hasPrefix(now) { return then + title.dropFirst(now.count) }
+        return title
     }
 
     /// The control it changes, to point at after the click.
@@ -42,6 +58,8 @@ struct HelpProposal: Equatable {
         case .slowPan, .panEasing: .panToggle
         case .keyframe: .exposureRamp
         case .frameRate: .frameRate
+        case .startAt, .endAt: .timeline
+        case .outputSize: .videoSize
         }
     }
 
@@ -56,6 +74,9 @@ struct HelpProposal: Equatable {
         case .panEasing(let e): ("update_settings", ["pan": ["easing": e.rawValue]])
         case .keyframe(let f, let ev): ("set_keyframe", ev.map { ["frame": f, "exposure": $0] } ?? ["frame": f])
         case .frameRate(let fps): ("update_settings", ["fps": fps])
+        case .startAt(let f, _): ("update_settings", ["first_frame": f])
+        case .endAt(let f, _): ("update_settings", ["last_frame": f])
+        case .outputSize(let name): ("update_settings", ["size": name])
         }
     }
 
@@ -109,6 +130,7 @@ struct HelpProposal: Equatable {
             guard let e = PanEasing.allCases.first(where: { $0.rawValue.lowercased() == v || $0.label.lowercased() == v }) else {
                 throw Invalid("Easing is one of \(PanEasing.allCases.map(\.label).joined(separator: ", ")).")
             }
+            guard e != s.panEasing else { throw Invalid("Pan easing is already \(e.label).") }
             change = .panEasing(e)
         case "keyframe":
             let f = frame ?? s.frame

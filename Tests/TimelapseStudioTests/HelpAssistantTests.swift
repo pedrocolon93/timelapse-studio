@@ -42,7 +42,7 @@ import TimelapseCore
 
 @Suite struct HelpProposalTests {
     var state: HelpState {
-        var s = HelpState(); s.hasProject = true; s.frameCount = 100; s.frame = 12; s.strength = 0.8; s.smoothing = 25; s.fps = 24
+        var s = HelpState(); s.hasProject = true; s.frameCount = 100; s.frame = 12; s.strength = 0.8; s.smoothing = 25; s.fps = 24; s.panEasing = .linear
         return s
     }
 

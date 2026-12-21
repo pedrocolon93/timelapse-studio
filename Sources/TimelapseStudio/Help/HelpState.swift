@@ -16,6 +16,8 @@ struct HelpState: Equatable {
     var measuring = false
     var frameCount = 0
     var fps = 24
+    /// The trimmed video's first and last frames, from 1.
+    var firstFrame = 0, lastFrame = 0
     /// The playhead, from 1. Zero when it wasn't read.
     var frame = 0
     var timecode = ""
@@ -30,6 +32,10 @@ struct HelpState: Equatable {
     var strength = 0.8
     var smoothing = 25
     var panOn = false
+    var panEasing = PanEasing.easeInOut
+    /// The video size preset's name, like "4K UHD".
+    var sizeName = ""
+    var canUndo = false, canRedo = false
     var canExport = false
     var exporting = false
     var exported = false
@@ -54,6 +60,12 @@ struct HelpState: Equatable {
         s.strength = set.deflicker.strength
         s.smoothing = set.deflicker.window
         s.panOn = set.pan.enabled
+        s.panEasing = set.pan.easing
+        s.sizeName = set.output.name
+        s.firstFrame = t.range.lowerBound + 1
+        s.lastFrame = t.range.upperBound
+        s.canUndo = model.canUndo
+        s.canRedo = model.canRedo
         s.canExport = !t.range.isEmpty
         func on(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
         s.inspectorShown = on("showInspector")
@@ -122,5 +134,20 @@ enum HelpSuggestions {
         if !s.exported { out.append("How do I export?") }
         var seen = Set<String>()
         return Array(out.filter { seen.insert($0).inserted }.prefix(limit))
+    }
+}
+
+extension HelpSuggestions {
+    /// Things to tell the app, offered in the command bar. Each one is a `HelpCommand`.
+    static func commands(_ s: HelpState, limit: Int = 3) -> [String] {
+        guard s.hasProject else { return [] }
+        var out: [String] = []
+        if !s.deflickerOn { out.append("Turn on Remove flicker") }
+        else if s.flickerLeft, s.strength < 0.995 { out.append("Remove the flicker") }
+        if !s.measuring, !s.jumps.isEmpty { out.append("Leave out the jump frames") }
+        if !s.panOn { out.append("Add a slow pan") }
+        if s.keyframeCount == 0 { out.append("Add a keyframe here") }
+        if !s.exported { out.append("Export for Instagram") }
+        return Array(out.prefix(limit))
     }
 }

@@ -49,6 +49,9 @@ enum HelpInstructions {
         Name controls the way the app shows them, such as "the Strength slider under Deflicker". To point at a button under your answer, say "click Show me" or the button's own words.
         """
 
+    /// Added to a request typed in the command bar, whose proposals are made straight away.
+    static let applies = "This is a request to change something. Changes you propose with proposeChange are made right away and shown with an Undo button, so say in one short sentence what changed. If no setting does it, say so."
+
     /// The prompt for one question: the app's state, the matching guide sections, then the question.
     static func prompt(for question: String, context: String = "", more: String? = nil) -> String {
         if let more {

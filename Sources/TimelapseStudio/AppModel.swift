@@ -75,6 +75,8 @@ struct PendingFolder {
     private var undoStack: [ProjectSettings] = []
     private var redoStack: [ProjectSettings] = []
     @ObservationIgnored private var editKey: String?
+    /// Goes up with every edit, undo, redo and project switch, so the assistant can tell whether its change is still the newest.
+    private(set) var revision = 0
 
     init(support: URL = URL.applicationSupportDirectory.appending(path: "Timelapse Studio"),
          cache: URL = URL.cachesDirectory.appending(path: "Timelapse Studio")) {
@@ -171,7 +173,7 @@ struct PendingFolder {
     /// Makes `new` the open project, clearing history, then starts measuring.
     private func load(_ new: Project, _ result: ScanResult) {
         project = new
-        undoStack = []; redoStack = []; editKey = nil
+        undoStack = []; redoStack = []; editKey = nil; revision += 1
         luminance = [:]
         damaged = []
         use(result)
@@ -304,6 +306,7 @@ struct PendingFolder {
     private func apply(_ new: ProjectSettings) {
         let name = currentFrame?.name, hadSamePhotos = new.excluded == settings.excluded
         project?.settings = new
+        revision += 1
         refresh()
         if !hadSamePhotos {
             playhead = name.flatMap { timeline.index(of: $0) } ?? clamp(playhead)

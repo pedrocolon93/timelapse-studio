@@ -124,7 +124,7 @@ struct RoutedAnswer {
     }
 
     /// The deflicker change most likely to help next.
-    static func flickerProposals(_ s: HelpState) -> [HelpProposal] {
+    nonisolated static func flickerProposals(_ s: HelpState) -> [HelpProposal] {
         if !s.deflickerOn { return [HelpProposal(change: .removeFlicker(true))] }
         var out: [HelpProposal] = []
         if s.strength < 0.995 { out.append(HelpProposal(change: .strength(1))) }

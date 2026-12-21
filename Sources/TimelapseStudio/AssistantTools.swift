@@ -300,7 +300,8 @@ import TimelapseCore
     // MARK: Export
 
     /// export_video: starts an export in the background. Refuses to overwrite an existing file.
-    private func export(_ a: [String: Any]) async throws -> [String: Any] {
+    /// The in-app assistant passes `show_sheet: false` and shows the progress on its card instead.
+    func export(_ a: [String: Any]) async throws -> [String: Any] {
         try needProject()
         if job.isRunning { throw Problem("An export is already running.") }
         try await measured()
@@ -326,7 +327,7 @@ import TimelapseCore
         guard !FileManager.default.fileExists(atPath: url.path) else { throw Problem("“\(url.lastPathComponent)” already exists there. Choose another name.") }
         model.pause()
         job.start(t, to: url, renderer: model.renderer)
-        model.showExport = true // the user sees the progress and can cancel
+        if a["show_sheet"] as? Bool ?? true { model.showExport = true } // the user sees the progress and can cancel
         return ["started": true, "file": url.path, "frames": t.range.count, "estimated_bytes": Exporter.estimatedBytes(settings: s, frameCount: t.range.count),
                 "unreadable_photos_left_out": model.scan.unreadable.count]
     }

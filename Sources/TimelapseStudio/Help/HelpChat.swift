@@ -16,12 +16,23 @@ struct ChatMessage: Identifiable, Equatable {
     var done: Set<String> = []
     /// An answer to "Tell me more", which doesn't offer more again.
     var isDetail = false
+    /// Typed in the command bar; the drawer tags it "From ⌘K".
+    var fromBar = false
+    /// Changes made for this request, as cards with Undo.
+    var cards: [ActionCard] = []
+    /// An export or leave-out waiting for Confirm.
+    var confirm: ConfirmCard?
+    /// The bar moved this answer to the drawer.
+    var handedOff = false
+    /// The model wasn't available; offers the guide.
+    var offersGuide = false
 }
 
-/// The help conversation with the on-device model. Common questions are worked out in code first;
-/// the model only phrases those, and answers the rest with read-only tools. Answers stream in as they are written.
+/// The help conversation, shared by the command bar and the drawer. Commands (`HelpCommand`) and common questions
+/// (`HelpRouter`) are worked out in code first; the on-device model phrases those and answers the rest. Answers stream in.
 @MainActor @Observable final class HelpChat {
-    private(set) var messages: [ChatMessage] = []
+    /// Changed only by HelpChat and its extensions.
+    var messages: [ChatMessage] = []
     private(set) var isResponding = false
     private(set) var availability = HelpAvailability.current
 
@@ -30,6 +41,10 @@ struct ChatMessage: Identifiable, Equatable {
     /// The model session, kept as AnyObject because its type needs macOS 26.
     @ObservationIgnored private var session: AnyObject?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Changes the model proposes are made straight away as cards: for requests typed in the bar that aren't questions.
+    @ObservationIgnored private var applyChanges = false
+    /// Called with the answer when a request is finished.
+    @ObservationIgnored var onFinish: ((ChatMessage) -> Void)?
 
     init(tools: AssistantTools) { self.tools = tools }
 
@@ -48,22 +63,25 @@ struct ChatMessage: Identifiable, Equatable {
 
     func stop() { task?.cancel(); task = nil; isResponding = false }
 
-    /// Asks a question and streams the answer into a new message.
-    func ask(_ question: String) {
+    /// Asks a question or gives a command, and streams the answer into a new message.
+    func ask(_ question: String, fromBar: Bool = false) {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !isResponding else { return }
-        start(shown: q) { await $0.answer(q) }
+        cancelWaiting()
+        applyChanges = fromBar && !HelpCommand.isQuestion(q)
+        start(shown: q, fromBar: fromBar) { await $0.answer(q) }
     }
 
     /// Asks for a longer version of the last answer.
     func tellMeMore() {
         guard !isResponding, let last = messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) else { return }
+        applyChanges = false
         start(shown: "Tell me more", detail: true) { await $0.explainMore(last.text) }
     }
 
-    private func start(shown: String, detail: Bool = false, _ work: @escaping (HelpChat) async -> Void) {
-        messages.append(ChatMessage(role: .user, text: shown))
-        messages.append(ChatMessage(role: .assistant, text: "", isDetail: detail))
+    private func start(shown: String, detail: Bool = false, fromBar: Bool = false, _ work: @escaping (HelpChat) async -> Void) {
+        messages.append(ChatMessage(role: .user, text: shown, fromBar: fromBar))
+        messages.append(ChatMessage(role: .assistant, text: "", isDetail: detail, fromBar: fromBar))
         isResponding = true
         _ = sink.take()
         task = Task { [weak self] in
@@ -71,6 +89,7 @@ struct ChatMessage: Identifiable, Equatable {
             await work(self)
             if !Task.isCancelled { self.addActions(self.sink.take()) }
             self.isResponding = false
+            if !Task.isCancelled, let last = self.messages.last(where: { $0.role == .assistant }) { self.onFinish?(last) }
         }
     }
 
@@ -78,6 +97,7 @@ struct ChatMessage: Identifiable, Equatable {
 
     private func answer(_ q: String) async {
         let state = self.state
+        if let command = HelpCommand.parse(q, state: state) { run(command); return }
         if let intent = HelpRouter.route(q) {
             let routed = await HelpRoutes.run(intent, question: q, state: state, tools: tools)
             guard !Task.isCancelled else { return }
@@ -87,14 +107,14 @@ struct ChatMessage: Identifiable, Equatable {
             await generate(HelpInstructions.routed(q, facts: routed.facts, buttons: messages.last?.actions.map(\.title) ?? []), fallback: routed.fallback)
             return
         }
-        guard availability == .available else { setReply(availability.message); return }
-        await generate(HelpInstructions.prompt(for: q, context: state.contextText), fallback: nil)
+        guard availability == .available else { offerGuide(); return }
+        await generate(HelpInstructions.prompt(for: q, context: state.contextText) + (applyChanges ? "\n\n" + HelpInstructions.applies : ""), fallback: nil)
         offerNamedChanges()
         pointAtNamedControl()
     }
 
     private func explainMore(_ answer: String) async {
-        guard availability == .available else { setReply(availability.message); return }
+        guard availability == .available else { offerGuide(); return }
         await generate(HelpInstructions.prompt(for: "", context: state.contextText, more: String(answer.prefix(500))), fallback: nil)
         offerNamedChanges()
     }
@@ -161,14 +181,25 @@ struct ChatMessage: Identifiable, Equatable {
         addActions([.showMe(target)])
     }
 
-    private func setReply(_ text: String) {
+    func setReply(_ text: String) {
         guard let i = messages.lastIndex(where: { $0.role == .assistant }) else { return }
         messages[i].text = HelpAnswerCleaner.clean(text)
     }
 
+    /// Says why the model can't answer and offers the guide.
+    private func offerGuide() {
+        setReply(availability.message)
+        if let i = messages.lastIndex(where: { $0.role == .assistant }) { messages[i].offersGuide = true }
+    }
+
+    /// Adds buttons under the answer. For bar requests, proposed changes are made now as cards instead.
     private func addActions(_ more: [HelpAction]) {
         guard !more.isEmpty, let i = messages.lastIndex(where: { $0.role == .assistant }) else { return }
-        messages[i].actions = HelpAction.merge(messages[i].actions, more)
+        var buttons = more
+        if applyChanges {
+            buttons = more.filter { if case .change(let p) = $0 { makeChange(p, in: i); return false } else { return true } }
+        }
+        messages[i].actions = HelpAction.merge(messages[i].actions, buttons)
     }
 
     // MARK: Buttons
