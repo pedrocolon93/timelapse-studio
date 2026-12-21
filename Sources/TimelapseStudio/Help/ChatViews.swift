@@ -113,7 +113,7 @@ struct ConfirmCardView: View {
                 Text(card.title).font(.headline)
                 ForEach(card.details, id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary).monospacedDigit() }
                 HStack(spacing: 8) {
-                    Button(card.confirmTitle) { Task { await chat.confirm(message) } }.buttonStyle(AmberButton())
+                    Button(card.confirmTitle) { Task { await chat.confirm(message); HelpUI.shared.interacted() } }.buttonStyle(AmberButton())
                     Button("Cancel") { chat.cancel(message); HelpUI.shared.interacted() }.buttonStyle(ActionButton(prominent: false))
                 }.padding(.top, 6)
             }

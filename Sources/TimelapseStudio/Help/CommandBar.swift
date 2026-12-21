@@ -39,11 +39,13 @@ struct CommandBar: View {
             .padding(.horizontal, 16).frame(height: 48)
             content(chat)
         }
-        .frame(width: 600)
+        .frame(maxWidth: 600)
         .background(Color(white: 0.15), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.12)))
         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        .padding(.horizontal, 16)
         .onExitCommand { ui.collapse() }
+        .onChange(of: chat.tools.job.isRunning) { ui.interacted() } // an export from the bar finished
         .onChange(of: ui.focusRequest, initial: true) { _, r in if r?.field == .bar { typing = true } }
         .onAppear { typing = true }
         .accessibilityElement(children: .contain).accessibilityLabel("Command bar")
