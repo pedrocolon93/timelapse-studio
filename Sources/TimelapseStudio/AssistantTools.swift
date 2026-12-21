@@ -71,7 +71,7 @@ import TimelapseCore
     }
 
     /// Everything get_status reports, also returned after each edit.
-    private func status() -> [String: Any] {
+    func status() -> [String: Any] {
         var out: [String: Any] = ["export": exportStatus()]
         guard let p = model.project else { out["project"] = NSNull(); return out }
         let s = model.settings, t = model.timeline
@@ -182,7 +182,7 @@ import TimelapseCore
     }
 
     /// check_sequence: brightness and colour jumps, summarised by frame range.
-    private func check() async throws -> [String: Any] {
+    func check() async throws -> [String: Any] {
         try await measured()
         let t = model.timeline, analyzer = model.analyzer, n = t.frames.count
         let colours = await Task.detached(priority: .userInitiated) { analyzer.averageColours(t.frames) }.value

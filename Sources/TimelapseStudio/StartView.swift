@@ -13,7 +13,7 @@ struct StartView: View {
                     Text("Start a timelapse").font(.largeTitle.bold())
                     Text("Edit in Lightroom, export your photos to a folder, and bring that folder here.").foregroundStyle(.secondary)
                 }
-                dropZone
+                dropZone.tutorialTarget(.openFolder)
                 if !model.projects.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Recent projects").font(.title3.bold())

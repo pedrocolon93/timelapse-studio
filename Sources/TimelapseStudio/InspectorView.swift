@@ -15,7 +15,7 @@ struct InspectorView: View {
     private var sections: some View {
         VStack(spacing: 0) {
             section("Deflicker", model.settings.deflicker.enabled ? "On" : "Off", $openDeflicker) { deflicker }
-            section("Exposure Ramp", countText, $openRamp) { ramp }
+            section("Exposure Ramp", countText, $openRamp) { ramp }.tutorialTarget(.exposureRamp)
             section("Pan & Zoom", model.settings.pan.enabled ? "On" : "Off", $openPan) { pan }
         }
     }
@@ -53,7 +53,7 @@ struct InspectorView: View {
     // MARK: Deflicker
 
     @ViewBuilder private var deflicker: some View {
-        toggle("Remove flicker", bind(\.deflicker.enabled))
+        toggle("Remove flicker", bind(\.deflicker.enabled)).tutorialTarget(.deflicker)
         Group {
             Picker("Method", selection: bind(\.deflicker.method)) { ForEach(DeflickerMethod.allCases, id: \.self) { Text($0.name).tag($0) } }
                 .pickerStyle(.menu)
@@ -112,7 +112,7 @@ struct InspectorView: View {
                 $0.pan.enabled = on
             }
             if on { model.showOutput = false } // so the Start and End frames are visible
-        }))
+        })).tutorialTarget(.panToggle)
         if model.settings.pan.enabled {
             Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
                 GridRow { Text(""); Text("X %"); Text("Y %"); Text("Width %") }.font(.caption2).foregroundStyle(.secondary)
@@ -125,7 +125,7 @@ struct InspectorView: View {
             }.controlSize(.small)
             Picker("Easing", selection: bind(\.pan.easing)) { ForEach(PanEasing.allCases, id: \.self) { Text($0.label).tag($0) } }
         }
-        Picker("Video size", selection: bind(\.output)) { ForEach(OutputSize.all) { Text($0.label).tag($0) } }
+        Picker("Video size", selection: bind(\.output)) { ForEach(OutputSize.all) { Text($0.label).tag($0) } }.tutorialTarget(.videoSize)
         let tight = model.timeline.tightestCropWidth, wanted = model.settings.output.width
         if tight > 0 {
             if tight < wanted {
