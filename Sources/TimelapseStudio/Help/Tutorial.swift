@@ -92,6 +92,15 @@ struct Callout: Equatable {
         defaults.set(false, forKey: Self.hiddenKey)
     }
 
+    /// Ticks a step off by hand from the checklist, or unticks it. An open tip for it moves on.
+    func toggleDone(_ step: TutorialStep) {
+        progress.toggle(step)
+        defaults.set(progress.saved, forKey: Self.progressKey)
+        if callout?.step == step, progress.isDone(step) {
+            if let next = progress.current { showTip(next) } else { callout = nil }
+        }
+    }
+
     /// Ticks off steps the user has done. A tip for a step just done moves on to the next step.
     func update(_ signals: TutorialSignals) {
         let new = progress.update(signals)

@@ -227,22 +227,31 @@ private struct GettingStartedCard: View {
 
     private func row(_ step: TutorialStep, _ t: Tutorial, _ p: TutorialProgress) -> some View {
         let done = p.isDone(step), current = p.current == step, selected = t.callout?.step == step
-        return Button { selected ? t.closeTip() : t.showTip(step) } label: {
-            HStack(spacing: 8) {
+        return HStack(spacing: 2) {
+            Button { t.toggleDone(step) } label: {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(done ? Color.amber : .secondary)
-                Text(step.title).fontWeight(current ? .semibold : .regular).strikethrough(done, color: .secondary)
-                    .foregroundStyle(done ? .secondary : .primary)
-                Spacer()
-                if let key = step.shortcut { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                    .frame(width: 22, height: 24).contentShape(Rectangle())
             }
-            .padding(.horizontal, 6).padding(.vertical, 5)
-            .background(selected ? Color.amber.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .help(done ? "Mark as not done" : "Mark as done")
+            .accessibilityLabel(done ? "Mark \(step.title) as not done" : "Mark \(step.title) as done")
+            Button { selected ? t.closeTip() : t.showTip(step) } label: {
+                HStack(spacing: 8) {
+                    Text(step.title).fontWeight(current ? .semibold : .regular).strikethrough(done, color: .secondary)
+                        .foregroundStyle(done ? .secondary : .primary)
+                    Spacer()
+                    if let key = step.shortcut { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                }
+                .padding(.vertical, 5).padding(.trailing, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(step.title)\(done ? ", done" : current ? ", next step" : "")")
+            .accessibilityHint("Shows where to do this")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(step.title)\(done ? ", done" : current ? ", next step" : "")")
-        .accessibilityHint("Shows where to do this")
+        .padding(.leading, 2)
+        .background(selected ? Color.amber.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 

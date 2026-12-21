@@ -164,7 +164,7 @@ struct TutorialSignals: Equatable {
     }
 }
 
-/// Which steps are done. Steps stay done once the user has done them.
+/// Which steps are done. Steps stay done once the user has done them, unless they untick them.
 struct TutorialProgress: Equatable {
     private(set) var done: Set<TutorialStep> = []
 
@@ -180,6 +180,11 @@ struct TutorialProgress: Equatable {
     var total: Int { TutorialStep.allCases.count }
     var isComplete: Bool { current == nil }
     func isDone(_ step: TutorialStep) -> Bool { done.contains(step) }
+
+    /// Ticks a step off by hand, or unticks it.
+    mutating func toggle(_ step: TutorialStep) {
+        if done.contains(step) { done.remove(step) } else { done.insert(step) }
+    }
 
     /// Marks the steps the signals show as done, and returns the newly done ones in order.
     @discardableResult mutating func update(_ signals: TutorialSignals) -> [TutorialStep] {

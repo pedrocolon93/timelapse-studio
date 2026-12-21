@@ -4,6 +4,14 @@ import TimelapseCore
 @testable import TimelapseStudio
 
 @Suite struct TutorialProgressTests {
+    @Test func tappingTheCircleTicksAndUnticksAStep() {
+        var p = TutorialProgress()
+        p.toggle(.deflicker)
+        #expect(p.isDone(.deflicker) && p.current == .openFolder && p.count == 1)
+        p.toggle(.deflicker)
+        #expect(!p.isDone(.deflicker) && p.count == 0)
+    }
+
     @Test func startsAtOpeningAFolder() {
         let p = TutorialProgress()
         #expect(p.current == .openFolder && p.count == 0 && p.total == 6 && !p.isComplete)
