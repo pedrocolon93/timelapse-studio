@@ -38,4 +38,4 @@ Per-frame corrections belong in `FrameParameters`. Work them out in `Timeline.pa
 
 ## Tests
 
-`scripts/test.sh` runs everything on a Mac. On Linux, `swift test` runs the TimelapseKit tests.
+`scripts/test.sh` runs everything on a Mac. On Linux, `swift test` runs the TimelapseKit tests (it needs `libturbojpeg0-dev`); `docs/LINUX.md` has the rest.
