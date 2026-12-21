@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Security
 
 /// Why the helper couldn't reach the app, or the app couldn't start listening.
 public enum ControlError: LocalizedError {
@@ -17,7 +18,20 @@ public enum ControlError: LocalizedError {
 /// There is no network port, and other accounts on this Mac can't open the file.
 /// Each call is one connection: one line of JSON each way.
 public enum ControlSocket {
-    public static let defaultPath = URL.applicationSupportDirectory.appending(path: "Timelapse Studio/control.sock").path
+    /// In the App Store build both are sandboxed and meet in their shared App Group folder; otherwise in Application Support.
+    public static let defaultPath: String = {
+        if let group = appGroup, let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+            return shared.appending(path: "control.sock").path
+        }
+        return URL.applicationSupportDirectory.appending(path: "Timelapse Studio/control.sock").path
+    }()
+
+    /// The first App Group in this program's entitlements, if it was signed with one.
+    public static var appGroup: String? {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let groups = SecTaskCopyValueForEntitlement(task, "com.apple.security.application-groups" as CFString, nil) as? [String] else { return nil }
+        return groups.first
+    }
 
     /// Makes a socket and calls `use` (connect or bind) with the address. Returns the descriptor.
     static func open(_ path: String, _ use: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Int32) throws -> Int32 {

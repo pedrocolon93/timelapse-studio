@@ -1,0 +1,43 @@
+{
+  "identifier" : "D07F867E-6A63-4F8A-9E28-D0CEB23597B5",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "8735E9FF-BCA1-434C-8352-A9D3607766E0",
+      "localizations" : [ { "description" : "A small thank-you for Timelapse Studio.", "displayName" : "Small coffee", "locale" : "en_US" } ],
+      "productID" : "com.pedrocolon.timelapsestudio.tip.small",
+      "referenceName" : "Small coffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "E43F964D-45A2-4318-AC74-E18C865DF5C2",
+      "localizations" : [ { "description" : "A bigger thank-you for Timelapse Studio.", "displayName" : "Big coffee", "locale" : "en_US" } ],
+      "productID" : "com.pedrocolon.timelapsestudio.tip.large",
+      "referenceName" : "Big coffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "24675E51-3A02-4C68-BF7D-5F123F0772AD",
+      "localizations" : [ { "description" : "The biggest thank-you for Timelapse Studio.", "displayName" : "Coffee and cake", "locale" : "en_US" } ],
+      "productID" : "com.pedrocolon.timelapsestudio.tip.cake",
+      "referenceName" : "Coffee and cake",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "7LH226MQY4",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [ ]
+  },
+  "subscriptionGroups" : [ ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

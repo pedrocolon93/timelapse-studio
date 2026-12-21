@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in Timelapse Studio doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Please leave out personal information, such as names in file paths.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a folder of 300 JPEGs
+        2. Turn on Slow pan
+        3. Export as ProRes 422 HQ
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: Timelapse Studio version
+      description: Filled in when you use Help › Report a Bug.
+      placeholder: 1.0 (1)
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.2.0"
+    validations:
+      required: true

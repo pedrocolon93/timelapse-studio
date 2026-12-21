@@ -1,6 +1,6 @@
 // Started by an AI assistant. Speaks MCP on stdin and stdout, and passes tool calls to the app,
 // opening the app first if needed. Listing the tools doesn't open it.
-import Foundation
+import AppKit
 import TimelapseControl
 
 private let launch = NSLock()
@@ -20,12 +20,14 @@ private func openApp() throws {
     try launch.withLock {
         if isListening() { return }
         guard let app else { throw ControlError.notRunning }
-        let open = Process()
-        open.executableURL = URL(filePath: "/usr/bin/open")
-        open.arguments = ["-g", app.path] // in the background
-        open.standardOutput = FileHandle.nullDevice // stdout belongs to MCP
-        try open.run()
-        open.waitUntilExit()
+        // NSWorkspace, not /usr/bin/open, so this also works in the App Sandbox.
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false // in the background
+        let opened = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var failure: Error?
+        NSWorkspace.shared.openApplication(at: app, configuration: configuration) { _, error in failure = error; opened.signal() }
+        opened.wait()
+        if let failure { throw failure }
         for _ in 0..<100 { if isListening() { return }; usleep(200_000) }
         throw ControlError.failed("Timelapse Studio didn’t answer. If an older version is open, quit it and try again.")
     }

@@ -65,6 +65,10 @@ struct PendingFolder {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var sharpTask: Task<Void, Never>?
     @ObservationIgnored private var isRescanning = false
+    /// Sandbox access to the open project's folder.
+    @ObservationIgnored private var folderAccess: FolderAccess?
+    /// Asks the user to grant access to a folder the sandbox hides. Returns the folder they chose.
+    @ObservationIgnored var requestAccess: (URL) async -> URL? = { await FolderPermission.ask($0) }
     /// Set by the app. The open project can't be switched while its video is being written.
     @ObservationIgnored var isExporting: () -> Bool = { false }
 
@@ -91,10 +95,19 @@ struct PendingFolder {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return }
         // Dropping one photo means "this folder".
-        let folder = (isDirectory.boolValue ? url : url.deletingLastPathComponent()).standardizedFileURL
+        var folder = (isDirectory.boolValue ? url : url.deletingLastPathComponent()).standardizedFileURL
         if let known = projects.first(where: { $0.resolvedFolder()?.standardizedFileURL.path == folder.path }) { await open(known); return }
         close()
         pending = nil
+        // In the App Sandbox, a dropped photo grants only that photo, and assistants name folders the user never chose.
+        if !FolderPermission.canRead(folder) {
+            guard let granted = await requestAccess(folder) else {
+                message = "Timelapse Studio wasn’t allowed to open “\(folder.lastPathComponent)”. Choose it with File › Open Folder."
+                return
+            }
+            folder = granted.standardizedFileURL
+            if let known = projects.first(where: { $0.resolvedFolder()?.standardizedFileURL.path == folder.path }) { await open(known); return }
+        }
         guard let result = await scanFolder(folder) else { return }
         guard !result.frames.isEmpty else {
             message = result.unreadable.isEmpty
@@ -121,15 +134,18 @@ struct PendingFolder {
         guard !isExporting() else { NSSound.beep(); return }
         close()
         pending = nil
-        guard let folder = target.resolvedFolder() else {
+        guard let access = target.accessFolder() else {
             message = "The folder for “\(target.name)” is missing. If it’s on an external drive, connect the drive and try again."
             return
         }
-        guard let result = await scanFolder(folder) else { return }
-        guard !result.frames.isEmpty else { message = "The folder for “\(target.name)” no longer has any readable photos."; return }
+        let folder = access.url
+        guard let result = await scanFolder(folder) else { access.stop(); return }
+        guard !result.frames.isEmpty else { access.stop(); message = "The folder for “\(target.name)” no longer has any readable photos."; return }
         var found = target
-        if found.folder != folder { found.folder = folder; found.bookmark = try? folder.bookmarkData() }
+        found.folder = folder
+        if let newBookmark = access.newBookmark { found.bookmark = newBookmark }
         load(found, result)
+        folderAccess = access
     }
 
     /// Scans in the background. Nil if it failed or a newer request came in meanwhile.
@@ -189,6 +205,7 @@ struct PendingFolder {
         sharpTask?.cancel()
         analysis = nil
         project = nil; scan = ScanResult(); lastScan = ScanResult(); frames = []; luminance = [:]; picture = nil
+        folderAccess?.stop(); folderAccess = nil
         selectedKeyframe = nil; showExport = false
         refresh()
     }
@@ -210,7 +227,7 @@ struct PendingFolder {
 
     /// Looks for photos that were added, removed or exported again.
     func rescan() async {
-        guard !isRescanning, let current = project, let folder = current.resolvedFolder() else { return }
+        guard !isRescanning, let current = project, let folder = folderAccess?.url ?? current.resolvedFolder() else { return }
         isRescanning = true
         defer { isRescanning = false }
         guard let result = try? await Task.detached(operation: { try FolderScanner.scan(folder) }).value,

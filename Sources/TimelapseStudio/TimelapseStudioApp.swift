@@ -39,8 +39,10 @@ import TimelapseCore
                 Divider()
                 Button("Compare Before and After (B)") { model.showBefore.toggle() }
             }
+            AppStoreCommands()
         }
-        Settings { AssistantSettings(problem: delegate.serverProblem).preferredColorScheme(.dark).tint(.amber) }
+        Settings { SettingsView(problem: delegate.serverProblem).preferredColorScheme(.dark).tint(.amber) }
+        SupportWindow()
     }
 }
 
@@ -78,6 +80,7 @@ import TimelapseCore
         let tools = AssistantTools(model: model, job: job)
         do { server = try ControlServer { await tools.reply(to: $0) } } catch { serverProblem = error.localizedDescription }
         Task.detached(priority: .background) { [analyzer = model.analyzer] in analyzer.prune() }
+        ExportDestination.restoreAccess(); TipJar.shared.listen()
     }
 
     /// Handles a shortcut key without modifiers. False lets the key through, as in text fields.

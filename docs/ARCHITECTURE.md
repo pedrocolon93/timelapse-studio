@@ -34,7 +34,7 @@ Per-frame corrections belong in `FrameParameters`. Work them out in `Timeline.pa
 
 ## Assistant access
 
-`timelapse-mcp` is a small helper that assistants start. It speaks MCP on stdin and stdout, and passes each tool call to the running app over a Unix socket that only the same user can open. The tool list is in `Sources/TimelapseControl/Tool.swift`, and the app carries the calls out in `Sources/TimelapseStudio/AssistantTools.swift`.
+`timelapse-mcp` is a small helper that assistants start. It speaks MCP on stdin and stdout, and passes each tool call to the running app over a Unix socket that only the same user can open. In the sandboxed App Store build the socket is in the App Group folder the two share. The tool list is in `Sources/TimelapseControl/Tool.swift`, and the app carries the calls out in `Sources/TimelapseStudio/AssistantTools.swift`.
 
 ## Tests
 

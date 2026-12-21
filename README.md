@@ -15,6 +15,8 @@ open "build/Timelapse Studio.app"
 
 Drag the app to Applications to keep it. The build is signed for your own Mac only; set `SIGN_IDENTITY` to use a certificate.
 
+For the Mac App Store build (sandboxed, with the tip jar), run `scripts/xcode.sh --open` and see [Releasing on the Mac App Store](docs/APP_STORE.md).
+
 ## Use
 
 1. Export your edited photos from Lightroom to a folder (JPEG, TIFF, HEIC or PNG).
@@ -70,3 +72,6 @@ More detail:
 - [Architecture](docs/ARCHITECTURE.md): how a frame is made, and how to add a deflicker method or another correction.
 - [Deflicker](docs/DEFLICKER.md): how it works, and results on a real sequence.
 - [Linux](docs/LINUX.md): building and running the command-line exporter.
+- [Mac App Store](docs/APP_STORE.md): the Xcode project, the App Sandbox, the tip jar and release steps.
+
+Found a bug? Use **Help › Report a Bug…** in the app, or [open an issue](https://github.com/pedrocolon93/timelapse-studio/issues/new/choose).

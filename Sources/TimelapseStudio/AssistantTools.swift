@@ -314,6 +314,9 @@ import TimelapseCore
             guard full.hasPrefix("/") else { throw Problem("Give the folder’s full path.") }
             folder = URL(filePath: full)
         }
+        guard FolderPermission.canWrite(to: folder) else {
+            throw Problem("Timelapse Studio isn’t allowed to save in “\(folder.path)”. Leave out folder to use \(ExportDestination.folder().path), or ask the user to choose the folder in the Export window.")
+        }
         let name: String
         if let given = a["name"] as? String {
             name = ExportDestination.clean(given)

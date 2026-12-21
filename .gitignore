@@ -5,3 +5,5 @@ build/
 .superpowers/
 .playwright-mcp/
 out/
+App/Generated/
+TimelapseStudio.xcodeproj/

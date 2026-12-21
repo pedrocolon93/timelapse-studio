@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea that would make Timelapse Studio better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why? What are you trying to do?
+  - type: input
+    id: version
+    attributes:
+      label: Timelapse Studio version
+      placeholder: 1.0 (1)

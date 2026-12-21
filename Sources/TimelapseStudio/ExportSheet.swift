@@ -6,8 +6,25 @@ import TimelapseCore
 /// Where videos go, for the export sheet and for assistants.
 enum ExportDestination {
     static let folderKey = "exportFolder"
+    /// A security-scoped bookmark to the chosen folder, so the sandboxed app can still write there after a relaunch.
+    static let bookmarkKey = "exportFolderBookmark"
     static func folder(_ path: String = UserDefaults.standard.string(forKey: folderKey) ?? "") -> URL {
-        path.isEmpty ? URL.moviesDirectory.appending(path: "Timelapse Studio") : URL(filePath: path)
+        path.isEmpty ? FolderPermission.home.appending(path: "Movies/Timelapse Studio") : URL(filePath: path)
+    }
+
+    /// Saves the folder the user chose in an Open panel.
+    static func choose(_ url: URL, defaults: UserDefaults = .standard) {
+        defaults.set(url.path, forKey: folderKey)
+        defaults.set(try? url.bookmarkData(options: .withSecurityScope), forKey: bookmarkKey)
+    }
+
+    /// Reopens access to the chosen folder for as long as the app runs. Called once at launch.
+    static func restoreAccess(defaults: UserDefaults = .standard) {
+        var stale = false
+        guard let data = defaults.data(forKey: bookmarkKey),
+              let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope, .withoutUI], bookmarkDataIsStale: &stale),
+              url.startAccessingSecurityScopedResource() else { return }
+        if stale || url.path != defaults.string(forKey: folderKey) { choose(url, defaults: defaults) }
     }
     /// A file name without slashes, colons or a leading dot.
     static func clean(_ name: String) -> String {
@@ -186,7 +203,7 @@ struct ExportSheet: View {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
         panel.prompt = "Choose"
-        if panel.runModal() == .OK, let url = panel.url { folderPath = url.path; checkSpace() }
+        if panel.runModal() == .OK, let url = panel.url { ExportDestination.choose(url); folderPath = url.path; checkSpace() }
     }
 
     /// A selectable card for one video format.
