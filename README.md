@@ -1,5 +1,7 @@
 # Timelapse Studio
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/pedrocolon93)
+
 A native Mac app that turns a folder of photos exported from Lightroom into a timelapse video. It removes flicker, ramps exposure between keyframes, and adds a slow pan or zoom.
 
 ![Deflicker off and on](docs/media/deflicker-before-after.gif)
@@ -78,3 +80,5 @@ More detail:
 - [Mac App Store](docs/APP_STORE.md): the Xcode project, the App Sandbox, the tip jar and release steps.
 
 Found a bug? Use **Help › Report a Bug…** in the app, or [open an issue](https://github.com/pedrocolon93/timelapse-studio/issues/new/choose).
+
+If you enjoy it, you can [buy Pedro a coffee](https://buymeacoffee.com/pedrocolon93).

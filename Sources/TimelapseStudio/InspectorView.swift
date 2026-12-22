@@ -61,7 +61,7 @@ struct InspectorView: View {
         Group {
             Picker("Method", selection: bind(\.deflicker.method)) { ForEach(DeflickerMethod.allCases, id: \.self) { Text($0.name).tag($0) } }
                 .pickerStyle(.menu)
-            SliderRow(title: "Strength", value: bind(\.deflicker.strength, "strength"), range: 0...1, reset: 0.8, done: model.endEdit) { "\(Int(($0 * 100).rounded()))%" }
+            SliderRow(title: "Strength", value: bind(\.deflicker.strength, "strength"), range: 0...1, reset: 1.0, done: model.endEdit) { "\(Int(($0 * 100).rounded()))%" }
             SliderRow(title: "Smoothing", value: Binding(get: { Double(model.settings.deflicker.window) }, set: { v in model.edit("window") { $0.deflicker.window = Int(v.rounded()) | 1 } }),
                       range: 3...151, reset: 25, done: model.endEdit) { "\(Int($0)) frames" }
         }.disabled(!model.settings.deflicker.enabled)

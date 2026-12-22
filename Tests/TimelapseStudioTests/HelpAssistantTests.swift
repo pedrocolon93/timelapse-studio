@@ -93,7 +93,7 @@ import TimelapseCore
 @Suite struct HelpSuggestionTests {
     @Test func changeWithTheAppsState() {
         #expect(HelpSuggestions.make(HelpState()).first == "How do I start?")
-        var s = HelpState(); s.hasProject = true; s.keyframeCount = 2
+        var s = HelpState(); s.hasProject = true; s.keyframeCount = 2; s.strength = 0.8
         #expect(!HelpSuggestions.make(s).contains { $0.contains("jump") || $0.contains("flicker") })
         s.jumps = [.init(frame: 640, timecode: "0:26", ev: 0.2), .init(frame: 10, timecode: "0:00", ev: 0.1)]
         let withJumps = HelpSuggestions.make(s)
@@ -193,10 +193,10 @@ struct FakeNode: ScreenNode {
     @Test func clickingAProposalIsOneUndoableEdit() async throws {
         let m = try await base.opened(), tools = AssistantTools(model: m, job: ExportJob())
         let chat = HelpChat(tools: tools)
-        try tools.apply(HelpProposal(change: .strength(1)))
-        #expect(m.settings.deflicker.strength == 1)
+        try tools.apply(HelpProposal(change: .strength(0.8)))
+        #expect(m.settings.deflicker.strength == 0.8)
         m.undo()
-        #expect(m.settings.deflicker.strength == 0.8 && !m.canUndo)
+        #expect(m.settings.deflicker.strength == 1 && !m.canUndo)
         try tools.apply(HelpProposal(change: .keyframe(frame: 4, exposure: 0.5)))
         #expect(m.settings.keyframes.count == 1 && m.settings.keyframes[0].exposure == 0.5 && m.playhead == 3 && m.selected != nil)
         m.undo()

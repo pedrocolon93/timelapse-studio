@@ -178,7 +178,7 @@ import TimelapseCore
         let t2 = AssistantTools(model: opened, job: ExportJob())
         opened.seek(3); opened.addKeyframe()
         let status = HelpFacts.projectStatus(t2)
-        #expect(status.contains("10 photos") && status.contains("Deflicker: on, Trend line, strength 80%"))
+        #expect(status.contains("10 photos") && status.contains("Deflicker: on, Trend line, strength 100%"))
         #expect(status.contains("Exposure keyframes: 1 (frame 4") && status.contains("Slow pan: off") && status.contains("Folder problems: none"))
         let check = await HelpFacts.sequenceCheck(t2)
         #expect(check.hasPrefix("Checked 10 frames.") && check.contains("Colour jumps: none"))

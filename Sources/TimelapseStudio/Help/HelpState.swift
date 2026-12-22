@@ -29,7 +29,7 @@ struct HelpState: Equatable {
     var openSections: [String] = []
     var deflickerOn = true
     var method = DeflickerMethod.trendLine
-    var strength = 0.8
+    var strength = 1.0
     var smoothing = 25
     var panOn = false
     var panEasing = PanEasing.easeInOut

@@ -5,11 +5,11 @@ public struct DeflickerSettings: Codable, Equatable, Sendable {
     public var enabled = true
     public var method = DeflickerMethod.trendLine
     /// 0 leaves the flicker, 1 follows the smooth curve exactly.
-    public var strength = 0.8
+    public var strength = 1.0
     /// How many frames the smooth curve looks across.
     public var window = 25
 
-    public init(enabled: Bool = true, method: DeflickerMethod = .trendLine, strength: Double = 0.8, window: Int = 25) {
+    public init(enabled: Bool = true, method: DeflickerMethod = .trendLine, strength: Double = 1.0, window: Int = 25) {
         self.enabled = enabled; self.method = method; self.strength = strength; self.window = window
     }
 

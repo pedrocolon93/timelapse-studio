@@ -35,7 +35,7 @@ private struct Wire {
         #expect(!failed(await t.call("open_folder", ["path": base.photos.path])))
         let r = await t.call("get_status", ["wait_seconds": 20.0])
         #expect(at(r, "measuring_brightness") as? String == "done" && at(r, "settings", "last_frame") as? Int == 10)
-        #expect(at(r, "project", "name") as? String == "Sunset" && text(r).contains(#""strength":0.8,"#))
+        #expect(at(r, "project", "name") as? String == "Sunset" && text(r).contains(#""strength":1,"#))
         m.close()
         let again = await t.call("open_project", ["project": "sunset"])
         #expect(!failed(again) && m.project != nil)

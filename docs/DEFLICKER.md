@@ -41,7 +41,7 @@ Methods (`Sources/TimelapseKit/Deflicker.swift`):
 What this shows:
 
 - **Trend line beats median.** The median curve moves in small steps from frame to frame, so some flicker stays visible at every window.
-- **Strength matters more than window.** At the default strength of 0.8, a fifth of a 0.4 EV flicker is still about 0.08 EV, so 28 frames still show a jump. At 1.0 none do. For footage that flickers this much, use strength 1.0.
+- **Strength matters more than window.** At the old default strength of 0.8, a fifth of a 0.4 EV flicker is still about 0.08 EV, so 28 frames still show a jump. At 1.0 none do. That is why the default is now 1.0.
 - **Window 15 to 25 is the best range.** Below 15, some flicker gets through. Above 25, the curve smooths over the real bends in the fade.
 - A Gaussian average of log brightness, with the same outlier pass, scored the same as the trend line here, so it was not added.
 

@@ -26,20 +26,20 @@ import TimelapseCore
 
     @Test func aCommandIsOneUndoableCard() async throws {
         let m = try await base.opened(), chat = HelpChat(tools: AssistantTools(model: m, job: ExportJob()))
-        let reply = await send(chat, "set strength to 100%")
-        #expect(m.settings.deflicker.strength == 1 && reply.cards.map(\.title) == ["Set strength to 100%"])
+        let reply = await send(chat, "set strength to 80%")
+        #expect(m.settings.deflicker.strength == 0.8 && reply.cards.map(\.title) == ["Set strength to 80%"])
         #expect(chat.messages.first?.fromBar == true)
         let card = reply.cards[0]
         #expect(card.button(current: m.revision) == .undo)
         chat.undo(card.id, in: reply.id)
-        #expect(m.settings.deflicker.strength == 0.8 && chat.messages.last!.cards[0].undone)
+        #expect(m.settings.deflicker.strength == 1 && chat.messages.last!.cards[0].undone)
         chat.redo(card.id, in: reply.id)
-        #expect(m.settings.deflicker.strength == 1 && !chat.messages.last!.cards[0].undone)
+        #expect(m.settings.deflicker.strength == 0.8 && !chat.messages.last!.cards[0].undone)
 
         m.edit { $0.fps = 30 } // the user changes something else
         #expect(chat.messages.last!.cards[0].button(current: m.revision) == .disabled)
         chat.undo(card.id, in: reply.id) // does nothing now
-        #expect(m.settings.fps == 30 && m.settings.deflicker.strength == 1)
+        #expect(m.settings.fps == 30 && m.settings.deflicker.strength == 0.8)
     }
 
     @Test func refusalsChangeNothing() async throws {
@@ -85,9 +85,9 @@ import TimelapseCore
 
     @Test func undoAllTakesBackTheLastRequest() async throws {
         let m = try await base.opened(), chat = HelpChat(tools: AssistantTools(model: m, job: ExportJob()))
-        let reply = await send(chat, "set strength to 100%")
+        let reply = await send(chat, "set strength to 80%")
         #expect(chat.canUndoAll(reply.id))
         chat.undoAll(reply.id)
-        #expect(m.settings.deflicker.strength == 0.8 && !chat.canUndoAll(reply.id))
+        #expect(m.settings.deflicker.strength == 1 && !chat.canUndoAll(reply.id))
     }
 }
