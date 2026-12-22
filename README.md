@@ -82,3 +82,7 @@ More detail:
 Found a bug? Use **Help › Report a Bug…** in the app, or [open an issue](https://github.com/pedrocolon93/timelapse-studio/issues/new/choose).
 
 If you enjoy it, you can [buy Pedro a coffee](https://buymeacoffee.com/pedrocolon93).
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share it for any noncommercial purpose. Selling it or using it in a commercial product needs permission. See [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.
